@@ -30,10 +30,11 @@
         <button onclick="cambiarDia()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs px-3 py-2 rounded-lg transition">
           Cargar día
         </button>
-        <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-3 py-2 rounded-lg transition">
-          Importar Excel
-          <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="importarExcel(event)" />
-        </label>
+        <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="importarExcel(event)" />
+        <button type="button" onclick="document.getElementById('excelInput').click()"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-3 py-2 rounded-lg transition">
+          Cargar Excel
+        </button>
         <button onclick="exportarDiaExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-3 py-2 rounded-lg transition">
           Exportar día
         </button>
@@ -381,7 +382,11 @@
         const wb = XLSX.read(data, { type: 'array' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const rows = XLSX.utils.sheet_to_json(ws);
-        if (!rows.length) return;
+        if (!rows.length) {
+          alert('El archivo Excel no contiene filas para importar.');
+          e.target.value = '';
+          return;
+        }
         clientesDia = rows.map((r, i) => ({
           id: i + 1,
           nombre: String(r.Nombre || r.nombre || '').trim(),
@@ -395,6 +400,9 @@
         guardarDia();
         poblarFiltroSemanas();
         renderizar();
+        const estado = document.getElementById('estadoGuardado');
+        if (estado) estado.textContent = `Importados ${clientesDia.length} clientes desde ${file.name}`;
+        e.target.value = '';
       };
       reader.readAsArrayBuffer(file);
     }
