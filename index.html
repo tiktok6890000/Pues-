@@ -160,6 +160,10 @@
           class="text-xs px-3 py-1.5 rounded-lg border bg-rose-950/70 text-rose-200 border-rose-800 hover:bg-rose-900">
           Gestión de embargo (5+ sem.)
         </button>
+        <button type="button" onclick="seleccionarPlantilla('embargo_fuerte')" id="btnTplEmbargoFuerte"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-100 border-red-700 hover:bg-red-900">
+          Embargo fuerte (salarial)
+        </button>
       </div>
 
       <div>
@@ -432,13 +436,19 @@
         return `🏦 *${entidad}*\nEstimado/a *${nombre}*, damos *seguimiento urgente* a su cuenta, ya que no se ha reflejado la regularización correspondiente.\n\n• *Semanas pendientes:* ${sem}\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nComuníquese de inmediato para evitar recargos adicionales y acciones en ruta — *${entidad}*.`;
       }
       if (tipo === 'vencido') {
-        return `🏦 *${entidad}*\nAVISO DE COBRO — *${nombre}*\nSu crédito registra *saldo vencido al día de hoy* y requiere atención prioritaria.\n\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Semanas:* ${sem}\n• *Saldo total/financiado:* ${saldoFin}\n\nRealice su pago hoy mismo y envíe su comprobante para detener el proceso — *${entidad}*.`;
+        return `🏦 *${entidad}*\nAVISO DE COBRO — *${nombre}*\nSu crédito registra *saldo vencido al día de hoy* y requiere atención prioritaria.\n\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Semanas:* ${sem}\n• *Saldo total/financiado:* ${saldoFin}\n\nRealice su pago hoy mismo y envíe su comprobante para detener el proceso y *evitar que se le vaya a buscar a su centro de trabajo* — *${entidad}*.`;
       }
       if (tipo === 'embargo') {
         const avisoSem = sem >= 5
           ? `Su cuenta cumple *${sem} semanas* de atraso (umbral de 5+ semanas), por lo que entra en *gestión fuerte de embargo* y recuperación judicial/extrajudicial.`
           : `Su cuenta registra *${sem} semana(s)* de atraso; de alcanzar las *5 semanas o más*, se escalará a *gestión fuerte de embargo*.`;
         return `🏦 *${entidad}*\n⚠️ *NOTIFICACIÓN DE ESCALAMIENTO / EMBARGO*\nEstimado/a *${nombre}*, ${avisoSem}\n\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEvite diligencias en domicilio, referencias y medidas legales comunicándose hoy mismo — *${entidad}*.`;
+      }
+      if (tipo === 'embargo_fuerte') {
+        const avisoSem = sem >= 5
+          ? `Su cuenta cumple *${sem} semanas* de atraso (5+ semanas), por lo que se activa un *embargo fuerte* con solicitud de *retención / embargo salarial* directo.`
+          : `Su cuenta presenta *${sem} semana(s)* de atraso; al alcanzar el umbral de *5+ semanas* se ejecuta *embargo fuerte* y trámite de *embargo salarial*.`;
+        return `🏦 *${entidad}*\n🚨 *EMBARGO FUERTE — RETENCIÓN SALARIAL*\nEstimado/a *${nombre}*, ${avisoSem}\n\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nPara *evitar diligencias y notificaciones en su centro de trabajo*, domicilio y referencias, regularice o coordine su pago hoy mismo — *${entidad}*.`;
       }
       return `🏦 *${entidad}*\nEstimado/a *${nombre}*, le notificamos su *saldo vencido al día de hoy* de *${reqHoy}* (${sem} sem. · Saldo total/financiado: ${saldoFin}) — *${entidad}*.`;
     }
@@ -466,18 +476,20 @@
         promesa: 'btnTplPromesa',
         seguimiento: 'btnTplSeguimiento',
         vencido: 'btnTplVencido',
-        embargo: 'btnTplEmbargo'
+        embargo: 'btnTplEmbargo',
+        embargo_fuerte: 'btnTplEmbargoFuerte'
       };
       Object.entries(mapBtns).forEach(([k, btnId]) => {
         const el = document.getElementById(btnId);
         if (!el) return;
+        const isDanger = k === 'embargo' || k === 'embargo_fuerte';
         if (k === tipo) {
-          el.className = k === 'embargo'
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-rose-600 text-white border-rose-500 font-semibold'
+          el.className = isDanger
+            ? 'text-xs px-3 py-1.5 rounded-lg border bg-red-600 text-white border-red-500 font-semibold'
             : 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold';
         } else {
-          el.className = k === 'embargo'
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-rose-950/70 text-rose-200 border-rose-800 hover:bg-rose-900'
+          el.className = isDanger
+            ? 'text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-100 border-red-700 hover:bg-red-900'
             : 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
         }
       });
