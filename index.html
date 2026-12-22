@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control Diario de Cobranza — David Monje</title>
+  <title>Control Diario de Cobranza — Creado por David Monje</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
@@ -20,7 +20,7 @@
           <span class="inline-flex h-2.5 w-2.5 rounded-full bg-amber-400"></span>
           <h1 class="text-lg font-bold tracking-tight text-white">Control Diario de Cobranza</h1>
         </div>
-        <p class="text-xs text-slate-400">Banco Azteca · David Monje · Memoria local por día</p>
+        <p class="text-xs text-slate-400">Creado por David Monje · Aplicación desarrollada por David Monje · Memoria local por día</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -111,7 +111,6 @@
               <th class="py-3 px-3 text-center">Sem.</th>
               <th class="py-3 px-3 text-right">Pago req. hoy</th>
               <th class="py-3 px-3 text-right">Saldo total/financiado</th>
-              <th class="py-3 px-3 text-center">Estatus</th>
               <th class="py-3 px-3 text-center">Acción</th>
             </tr>
           </thead>
@@ -124,7 +123,7 @@
               <td id="footerSumaFinanciado" class="py-3 px-3 text-right text-emerald-400 tabular-nums text-base">
                 L 0.00
               </td>
-              <td colspan="2"></td>
+              <td colspan="1"></td>
             </tr>
           </tfoot>
         </table>
@@ -145,21 +144,21 @@
       </div>
 
       <div class="flex flex-wrap gap-1.5">
-        <button type="button" onclick="seleccionarPlantilla('recordatorio')" id="btnTplRecordatorio"
+        <button type="button" onclick="seleccionarPlantilla('promesa')" id="btnTplPromesa"
           class="text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold">
-          Recordatorio de pago
+          Promesa de pago
         </button>
-        <button type="button" onclick="seleccionarPlantilla('semanas')" id="btnTplSemanas"
+        <button type="button" onclick="seleccionarPlantilla('seguimiento')" id="btnTplSeguimiento"
           class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
-          Aviso por semanas
+          Seguimiento
         </button>
-        <button type="button" onclick="seleccionarPlantilla('gracias')" id="btnTplGracias"
+        <button type="button" onclick="seleccionarPlantilla('vencido')" id="btnTplVencido"
           class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
-          Gracias (Estatus Pago)
+          Saldo vencido hoy
         </button>
-        <button type="button" onclick="seleccionarPlantilla('promo')" id="btnTplPromo"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
-          Promo préstamo
+        <button type="button" onclick="seleccionarPlantilla('embargo')" id="btnTplEmbargo"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-rose-950/70 text-rose-200 border-rose-800 hover:bg-rose-900">
+          Gestión de embargo (5+ sem.)
         </button>
       </div>
 
@@ -336,7 +335,7 @@
 
       const tbody = document.getElementById('tablaClientes');
       if (filtrados.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-slate-400">No se encontraron clientes con ese filtro.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">No se encontraron clientes con ese filtro.</td></tr>';
         return;
       }
 
@@ -356,12 +355,12 @@
               <div class="inline-flex items-center gap-1.5">
                 <span>${telClean || '-'}</span>
                 ${telClean ? `<button type="button" onclick="abrirModalWA(${c.id})" title="Enviar por WhatsApp" class="inline-flex items-center justify-center bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md transition">WA</button>` : ''}
+                ${badge}
               </div>
             </td>
             <td class="py-2.5 px-3 text-center text-slate-300">${c.semanas}</td>
             <td class="py-2.5 px-3 text-right text-slate-200 tabular-nums">${formatoLempiras(c.monto)}</td>
             <td class="py-2.5 px-3 text-right text-amber-300 font-semibold tabular-nums">${formatoLempiras(c.saldo_financiado)}</td>
-            <td class="py-2.5 px-3 text-center">${badge}</td>
             <td class="py-2.5 px-3 text-center whitespace-nowrap">
               <button onclick="marcarPago(${c.id})" class="${esPago ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-emerald-600 hover:bg-emerald-500 text-white'} text-xs font-semibold px-3 py-1.5 rounded-lg transition">
                 ${esPago ? 'Quitar pago' : 'Marcar Pago'}
@@ -421,20 +420,27 @@
 
     function construirPlantilla(c, tipo) {
       const nombre = c.nombre || 'cliente';
-      const sem = c.semanas || 0;
+      const sem = Number(c.semanas || 0);
       const reqHoy = formatoLempiras(c.monto);
       const saldoFin = formatoLempiras(c.saldo_financiado);
+      const entidad = 'Banco Azteca de Honduras';
 
-      if (tipo === 'semanas') {
-        return `Hola ${nombre}, le saludamos de Banco Azteca (David Monje). Le recordamos que su cuenta presenta ${sem} semana(s) con pago requerido hasta hoy de ${reqHoy} (saldo total/financiado: ${saldoFin}). Escríbanos para coordinar su gestión hoy.`;
+      if (tipo === 'promesa') {
+        return `🏦 *${entidad}*\nEstimado/a *${nombre}*, se le recuerda formalmente su *promesa de pago* acordada con nuestra área de cobranza.\n\n• *Semanas en mora:* ${sem}\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEl incumplimiento de su promesa activa de inmediato el escalamiento del expediente. Confirme su comprobante hoy — *${entidad}*.`;
       }
-      if (tipo === 'gracias') {
-        return `Hola ${nombre}, gracias por su preferencia con Banco Azteca. Registramos su cuenta en estatus Pago. Saldo total/financiado actual: ${saldoFin}. ¡Seguimos a la orden!`;
+      if (tipo === 'seguimiento') {
+        return `🏦 *${entidad}*\nEstimado/a *${nombre}*, damos *seguimiento urgente* a su cuenta, ya que no se ha reflejado la regularización correspondiente.\n\n• *Semanas pendientes:* ${sem}\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nComuníquese de inmediato para evitar recargos adicionales y acciones en ruta — *${entidad}*.`;
       }
-      if (tipo === 'promo') {
-        return `Hola ${nombre}, le saluda David Monje de Banco Azteca. Por su buen historial tenemos opciones de préstamo disponibles para usted. Si desea más información, respóndanos por este medio.`;
+      if (tipo === 'vencido') {
+        return `🏦 *${entidad}*\nAVISO DE COBRO — *${nombre}*\nSu crédito registra *saldo vencido al día de hoy* y requiere atención prioritaria.\n\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Semanas:* ${sem}\n• *Saldo total/financiado:* ${saldoFin}\n\nRealice su pago hoy mismo y envíe su comprobante para detener el proceso — *${entidad}*.`;
       }
-      return `Hola ${nombre}, le saluda David Monje de Banco Azteca. Le recordamos su pago requerido hasta hoy de ${reqHoy} (${sem} sem.). Saldo total/financiado: ${saldoFin}.`;
+      if (tipo === 'embargo') {
+        const avisoSem = sem >= 5
+          ? `Su cuenta cumple *${sem} semanas* de atraso (umbral de 5+ semanas), por lo que entra en *gestión fuerte de embargo* y recuperación judicial/extrajudicial.`
+          : `Su cuenta registra *${sem} semana(s)* de atraso; de alcanzar las *5 semanas o más*, se escalará a *gestión fuerte de embargo*.`;
+        return `🏦 *${entidad}*\n⚠️ *NOTIFICACIÓN DE ESCALAMIENTO / EMBARGO*\nEstimado/a *${nombre}*, ${avisoSem}\n\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEvite diligencias en domicilio, referencias y medidas legales comunicándose hoy mismo — *${entidad}*.`;
+      }
+      return `🏦 *${entidad}*\nEstimado/a *${nombre}*, le notificamos su *saldo vencido al día de hoy* de *${reqHoy}* (${sem} sem. · Saldo total/financiado: ${saldoFin}) — *${entidad}*.`;
     }
 
     function abrirModalWA(id) {
@@ -443,7 +449,7 @@
       clienteWA = c;
       const telClean = String(c.telefono || '').replace(/\D/g, '');
       document.getElementById('waClienteInfo').textContent = `${c.nombre} · Tel: ${telClean || 'Sin número'}`;
-      plantillaActual = c.estatus === 'pago' ? 'gracias' : 'recordatorio';
+      plantillaActual = Number(c.semanas || 0) >= 5 ? 'embargo' : 'promesa';
       seleccionarPlantilla(plantillaActual);
       document.getElementById('modalWA').classList.remove('hidden');
     }
@@ -457,18 +463,22 @@
       if (!clienteWA) return;
       plantillaActual = tipo;
       const mapBtns = {
-        recordatorio: 'btnTplRecordatorio',
-        semanas: 'btnTplSemanas',
-        gracias: 'btnTplGracias',
-        promo: 'btnTplPromo'
+        promesa: 'btnTplPromesa',
+        seguimiento: 'btnTplSeguimiento',
+        vencido: 'btnTplVencido',
+        embargo: 'btnTplEmbargo'
       };
       Object.entries(mapBtns).forEach(([k, btnId]) => {
         const el = document.getElementById(btnId);
         if (!el) return;
         if (k === tipo) {
-          el.className = 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold';
+          el.className = k === 'embargo'
+            ? 'text-xs px-3 py-1.5 rounded-lg border bg-rose-600 text-white border-rose-500 font-semibold'
+            : 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold';
         } else {
-          el.className = 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
+          el.className = k === 'embargo'
+            ? 'text-xs px-3 py-1.5 rounded-lg border bg-rose-950/70 text-rose-200 border-rose-800 hover:bg-rose-900'
+            : 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
         }
       });
 
