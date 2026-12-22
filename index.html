@@ -131,7 +131,6 @@
     </section>
   </main>
 
-
   <!-- Modal Plantillas WhatsApp -->
   <div id="modalWA" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl">
@@ -146,23 +145,23 @@
       <div class="flex flex-wrap gap-1.5">
         <button type="button" onclick="seleccionarPlantilla('promesa')" id="btnTplPromesa"
           class="text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold">
-          Promesa de pago
+          Acuerdo / Pago hoy
         </button>
         <button type="button" onclick="seleccionarPlantilla('seguimiento')" id="btnTplSeguimiento"
           class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
-          Seguimiento
+          Recordatorio amable
         </button>
         <button type="button" onclick="seleccionarPlantilla('vencido')" id="btnTplVencido"
           class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
-          Saldo vencido hoy
+          Saldo al día
         </button>
-        <button type="button" onclick="seleccionarPlantilla('embargo')" id="btnTplEmbargo"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-rose-950/70 text-rose-200 border-rose-800 hover:bg-rose-900">
-          Gestión de embargo (5+ sem.)
+        <button type="button" onclick="seleccionarPlantilla('plan_pago')" id="btnTplPlanPago"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-sky-950/70 text-sky-200 border-sky-800 hover:bg-sky-900">
+          Plan de regularización
         </button>
-        <button type="button" onclick="seleccionarPlantilla('embargo_fuerte')" id="btnTplEmbargoFuerte"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-100 border-red-700 hover:bg-red-900">
-          Embargo fuerte (salarial)
+        <button type="button" onclick="seleccionarPlantilla('canal_apoyo')" id="btnTplCanalApoyo"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900">
+          Canal de apoyo
         </button>
       </div>
 
@@ -350,7 +349,6 @@
           : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">Pendiente</span>';
 
         const telClean = String(c.telefono || '').replace(/\D/g, '');
-        const waLink = telClean ? `https://wa.me/504${telClean}` : '#';
 
         return `
           <tr class="${esPago ? 'bg-emerald-950/25' : 'hover:bg-slate-800/40'} transition">
@@ -418,9 +416,8 @@
       XLSX.writeFile(wb, `cobranza_${fecha}.xlsx`);
     }
 
-
     let clienteWA = null;
-    let plantillaActual = 'recordatorio';
+    let plantillaActual = 'promesa';
 
     function construirPlantilla(c, tipo) {
       const nombre = c.nombre || 'cliente';
@@ -430,27 +427,21 @@
       const entidad = 'Banco Azteca de Honduras';
 
       if (tipo === 'promesa') {
-        return `🏦 *${entidad}*\nEstimado/a *${nombre}*, se le recuerda formalmente su *promesa de pago* acordada con nuestra área de cobranza.\n\n• *Semanas en mora:* ${sem}\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEl incumplimiento de su promesa activa de inmediato el escalamiento del expediente. Confirme su comprobante hoy — *${entidad}*.`;
+        return `🏦 *${entidad}*\nHola *${nombre}*, gracias por su preferencia. Confirmemos hoy el acuerdo para mantener su historial al día.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n• *Semanas registradas:* ${sem}\n\nSi ya realizó el abono, comparta su comprobante por este medio — *${entidad}*.`;
       }
       if (tipo === 'seguimiento') {
-        return `🏦 *${entidad}*\nEstimado/a *${nombre}*, damos *seguimiento urgente* a su cuenta, ya que no se ha reflejado la regularización correspondiente.\n\n• *Semanas pendientes:* ${sem}\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nComuníquese de inmediato para evitar recargos adicionales y acciones en ruta — *${entidad}*.`;
+        return `🏦 *${entidad}*\nHola *${nombre}*, le compartimos un recordatorio cordial sobre su cuenta activa.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n• *Semanas registradas:* ${sem}\n\nEscríbanos si desea confirmar fecha o monto de su próximo aporte — *${entidad}*.`;
       }
       if (tipo === 'vencido') {
-        return `🏦 *${entidad}*\nAVISO DE COBRO — *${nombre}*\nSu crédito registra *saldo vencido al día de hoy* y requiere atención prioritaria.\n\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Semanas:* ${sem}\n• *Saldo total/financiado:* ${saldoFin}\n\nRealice su pago hoy mismo y envíe su comprobante para detener el proceso y *evitar que se le vaya a buscar a su centro de trabajo* — *${entidad}*.`;
+        return `🏦 *${entidad}*\nAviso de cuenta — *${nombre}*\nLe resumimos el estado actual de su crédito para facilitar su cierre de hoy:\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n• *Semanas registradas:* ${sem}\n\nPuede realizar su abono en agencia o canales digitales y enviarnos la captura — *${entidad}*.`;
       }
-      if (tipo === 'embargo') {
-        const avisoSem = sem >= 5
-          ? `Su cuenta cumple *${sem} semanas* de atraso (umbral de 5+ semanas), por lo que entra en *gestión fuerte de embargo* y recuperación judicial/extrajudicial.`
-          : `Su cuenta registra *${sem} semana(s)* de atraso; de alcanzar las *5 semanas o más*, se escalará a *gestión fuerte de embargo*.`;
-        return `🏦 *${entidad}*\n⚠️ *NOTIFICACIÓN DE ESCALAMIENTO / EMBARGO*\nEstimado/a *${nombre}*, ${avisoSem}\n\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEvite diligencias en domicilio, referencias y medidas legales comunicándose hoy mismo — *${entidad}*.`;
+      if (tipo === 'plan_pago') {
+        return `🏦 *${entidad}*\nHola *${nombre}*, si hoy se le complica cubrir el monto completo, podemos revisar una alternativa de ordenación para su cuenta.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nRespóndanos qué abono puede hacer hoy y lo registramos en seguimiento — *${entidad}*.`;
       }
-      if (tipo === 'embargo_fuerte') {
-        const avisoSem = sem >= 5
-          ? `Su cuenta cumple *${sem} semanas* de atraso (5+ semanas), por lo que se activa un *embargo fuerte* con solicitud de *retención / embargo salarial* directo.`
-          : `Su cuenta presenta *${sem} semana(s)* de atraso; al alcanzar el umbral de *5+ semanas* se ejecuta *embargo fuerte* y trámite de *embargo salarial*.`;
-        return `🏦 *${entidad}*\n🚨 *EMBARGO FUERTE — RETENCIÓN SALARIAL*\nEstimado/a *${nombre}*, ${avisoSem}\n\n• *Saldo vencido al día de hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nPara *evitar diligencias y notificaciones en su centro de trabajo*, domicilio y referencias, regularice o coordine su pago hoy mismo — *${entidad}*.`;
+      if (tipo === 'canal_apoyo') {
+        return `🏦 *${entidad}*\nHola *${nombre}*, estamos a su disposición para orientarle sobre su saldo actual (*${saldoFin}* · pago requerido hoy: *${reqHoy}*).\n\nConsúltenos dudas de aplicación de pagos, recibos o horarios de atención — *${entidad}*.`;
       }
-      return `🏦 *${entidad}*\nEstimado/a *${nombre}*, le notificamos su *saldo vencido al día de hoy* de *${reqHoy}* (${sem} sem. · Saldo total/financiado: ${saldoFin}) — *${entidad}*.`;
+      return `🏦 *${entidad}*\nHola *${nombre}*, le compartimos el resumen de su cuenta: pago requerido hoy *${reqHoy}* · saldo total/financiado *${saldoFin}* — *${entidad}*.`;
     }
 
     function abrirModalWA(id) {
@@ -459,8 +450,7 @@
       clienteWA = c;
       const telClean = String(c.telefono || '').replace(/\D/g, '');
       document.getElementById('waClienteInfo').textContent = `${c.nombre} · Tel: ${telClean || 'Sin número'}`;
-      plantillaActual = Number(c.semanas || 0) >= 5 ? 'embargo' : 'promesa';
-      seleccionarPlantilla(plantillaActual);
+      seleccionarPlantilla('promesa');
       document.getElementById('modalWA').classList.remove('hidden');
     }
 
@@ -476,20 +466,20 @@
         promesa: 'btnTplPromesa',
         seguimiento: 'btnTplSeguimiento',
         vencido: 'btnTplVencido',
-        embargo: 'btnTplEmbargo',
-        embargo_fuerte: 'btnTplEmbargoFuerte'
+        plan_pago: 'btnTplPlanPago',
+        canal_apoyo: 'btnTplCanalApoyo'
       };
       Object.entries(mapBtns).forEach(([k, btnId]) => {
         const el = document.getElementById(btnId);
         if (!el) return;
-        const isDanger = k === 'embargo' || k === 'embargo_fuerte';
+        const isAlt = k === 'plan_pago' || k === 'canal_apoyo';
         if (k === tipo) {
-          el.className = isDanger
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-red-600 text-white border-red-500 font-semibold'
+          el.className = isAlt
+            ? 'text-xs px-3 py-1.5 rounded-lg border bg-sky-600 text-white border-sky-500 font-semibold'
             : 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold';
         } else {
-          el.className = isDanger
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-100 border-red-700 hover:bg-red-900'
+          el.className = isAlt
+            ? 'text-xs px-3 py-1.5 rounded-lg border bg-sky-950/70 text-sky-200 border-sky-800 hover:bg-sky-900'
             : 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
         }
       });
