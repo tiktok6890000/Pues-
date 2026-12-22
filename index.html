@@ -149,25 +149,21 @@
         </button>
         <button type="button" onclick="seleccionarPlantilla('seguimiento')" id="btnTplSeguimiento"
           class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
-          Recordatorio amable
+          Recordatorio
         </button>
-        <button type="button" onclick="seleccionarPlantilla('vencido')" id="btnTplVencido"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
-          Saldo al día
-        </button>
-        <button type="button" onclick="seleccionarPlantilla('aviso_formal')" id="btnTplAvisoFormal"
+        <button type="button" onclick="seleccionarPlantilla('cubeta_5_6_fuerte')" id="btnTplCubeta56"
           class="text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900">
-          Aviso formal (4+ sem.)
+          Cubetas 5–6 (remisión)
         </button>
-        <button type="button" onclick="seleccionarPlantilla('promocion')" id="btnTplPromocion"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-sky-950/70 text-sky-200 border-sky-800 hover:bg-sky-900">
-          Promoción crédito
+        <button type="button" onclick="seleccionarPlantilla('cubeta_7_8_fuerte')" id="btnTplCubeta78"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900">
+          Cubetas 7–8 (cierre)
         </button>
       </div>
 
       <div>
         <label class="block text-xs text-slate-400 mb-1" for="waTextoMensaje">Mensaje (editable antes de enviar)</label>
-        <textarea id="waTextoMensaje" rows="6"
+        <textarea id="waTextoMensaje" rows="7"
           class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-400"></textarea>
       </div>
 
@@ -423,30 +419,34 @@
     let plantillaActual = 'promesa';
     let timerCopiado = null;
 
+    function generarReferenciaInterna(cliente, fechaDia) {
+      const fecha = String(fechaDia || '').replace(/\D/g, '').slice(-6) || '261222';
+      const id = String(cliente?.id ?? 0).padStart(2, '0');
+      const sem = String(cliente?.semanas ?? 0).padStart(2, '0');
+      const rnd = Math.floor(1000 + Math.random() * 9000);
+      return `REF-${fecha}-S${sem}-C${id}-${rnd}`;
+    }
+
     function construirPlantilla(c, tipo) {
       const nombre = c.nombre || 'cliente';
       const sem = Number(c.semanas || 0);
       const reqHoy = formatoLempiras(c.monto);
       const saldoFin = formatoLempiras(c.saldo_financiado);
       const entidad = 'Banco Azteca de Honduras';
+      const fechaDia = document.getElementById('fechaDia')?.value || '';
+      const refInterna = generarReferenciaInterna(c, fechaDia);
 
       if (tipo === 'promesa') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, gracias por su preferencia. Confirmemos hoy el acuerdo para mantener su historial al día.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n• *Semanas registradas:* ${sem}\n\nSi ya realizó el abono, comparta su comprobante por este medio — *${entidad}*.`;
+        return `🏦 *${entidad}*\nHola *${nombre}*, confirmemos hoy el acuerdo para mantener su cuenta al día.\n\n• *Semanas:* ${sem}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante legible por este chat para registrar su pago — *${entidad}*.`;
       }
       if (tipo === 'seguimiento') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, le compartimos un recordatorio cordial sobre su cuenta activa.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n• *Semanas registradas:* ${sem}\n\nEscríbanos si desea confirmar fecha o monto de su próximo aporte — *${entidad}*.`;
+        return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento a su crédito pendiente de regularización.\n\n• *Semanas:* ${sem}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nConfirme hoy su abono o fecha exacta de pago — *${entidad}*.`;
       }
-      if (tipo === 'vencido') {
-        return `🏦 *${entidad}*\nAviso de cuenta — *${nombre}*\nLe resumimos el estado actual de su crédito para facilitar su cierre de hoy:\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n• *Semanas registradas:* ${sem}\n\nPuede realizar su abono en agencia o canales digitales y enviarnos la captura — *${entidad}*.`;
+      if (tipo === 'cubeta_5_6_fuerte') {
+        return `🏦 *${entidad}*\n*PREAVISO FORMAL DE REMISIÓN — ${nombre}*\n\nSu cuenta acumula *${sem} semanas* sin regularización y se encuentra en el intervalo previo a *remisión formal de expediente* para evaluación de acciones de recuperación previstas en su contrato (incluyendo coordinación de ruta o revisión de cobro).\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nRealice su abono hoy mismo antes del cierre de jornada y envíe el comprobante para detener la remisión.`;
       }
-      if (tipo === 'aviso_formal') {
-        const notaSem = sem >= 4
-          ? `Su cuenta registra *${sem} semanas* de atraso, por lo que requiere regularización formal esta semana.`
-          : `Su cuenta registra *${sem} semana(s)* de atraso; le invitamos a regularizarla a tiempo para evitar escalamientos.`;
-        return `🏦 *${entidad}*\n*AVISO FORMAL DE CUENTA*\nEstimado/a *${nombre}*, ${notaSem}\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nCoordine su pago o plan de atención hoy mismo con su gestor — *${entidad}*.`;
-      }
-      if (tipo === 'promocion') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, por ser parte de nuestra cartera le invitamos a consultar opciones de *crédito adicional o renovación* al mantener su cuenta al día.\n\n• *Saldo total/financiado actual:* ${saldoFin}\n• *Pago requerido hasta hoy:* ${reqHoy}\n\nEscríbanos si desea revisar disponibilidad — *${entidad}*.`;
+      if (tipo === 'cubeta_7_8_fuerte') {
+        return `🏦 *${entidad}*\n*NOTIFICACIÓN URGENTE DE CIERRE DE EXPEDIENTE — ${nombre}*\n\nSu crédito acumula *${sem} semanas* sin regularización y el expediente ha sido escalado para *revisión de acciones de recuperación* previstas en su contrato.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Semanas:* ${sem}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nSi no se registra un abono o acuerdo formal hoy mismo, el caso avanzará según el procedimiento interno asignado. Envíe su comprobante legible por este chat para documentar su pago.`;
       }
       return `🏦 *${entidad}*\nHola *${nombre}*, le compartimos el resumen de su cuenta: pago requerido hoy *${reqHoy}* · saldo total/financiado *${saldoFin}* — *${entidad}*.`;
     }
@@ -457,7 +457,8 @@
       clienteWA = c;
       const telClean = String(c.telefono || '').replace(/\D/g, '');
       document.getElementById('waClienteInfo').textContent = `${c.nombre} · Tel: ${telClean || 'Sin número'}`;
-      const inicial = Number(c.semanas || 0) >= 4 ? 'aviso_formal' : 'promesa';
+      const sem = Number(c.semanas || 0);
+      const inicial = sem >= 7 ? 'cubeta_7_8_fuerte' : (sem >= 5 ? 'cubeta_5_6_fuerte' : 'promesa');
       seleccionarPlantilla(inicial);
       document.getElementById('modalWA').classList.remove('hidden');
     }
@@ -473,26 +474,23 @@
       const mapBtns = {
         promesa: 'btnTplPromesa',
         seguimiento: 'btnTplSeguimiento',
-        vencido: 'btnTplVencido',
-        aviso_formal: 'btnTplAvisoFormal',
-        promocion: 'btnTplPromocion'
+        cubeta_5_6_fuerte: 'btnTplCubeta56',
+        cubeta_7_8_fuerte: 'btnTplCubeta78'
       };
       Object.entries(mapBtns).forEach(([k, btnId]) => {
         const el = document.getElementById(btnId);
         if (!el) return;
-        const isAviso = k === 'aviso_formal';
-        const isPromo = k === 'promocion';
         if (k === tipo) {
-          el.className = isAviso
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-amber-500 text-slate-950 border-amber-400 font-semibold'
-            : isPromo
-              ? 'text-xs px-3 py-1.5 rounded-lg border bg-sky-600 text-white border-sky-500 font-semibold'
+          el.className = k === 'cubeta_7_8_fuerte'
+            ? 'text-xs px-3 py-1.5 rounded-lg border bg-rose-600 text-white border-rose-500 font-semibold'
+            : k === 'cubeta_5_6_fuerte'
+              ? 'text-xs px-3 py-1.5 rounded-lg border bg-amber-500 text-slate-950 border-amber-400 font-semibold'
               : 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold';
         } else {
-          el.className = isAviso
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900'
-            : isPromo
-              ? 'text-xs px-3 py-1.5 rounded-lg border bg-sky-950/70 text-sky-200 border-sky-800 hover:bg-sky-900'
+          el.className = k === 'cubeta_7_8_fuerte'
+            ? 'text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900'
+            : k === 'cubeta_5_6_fuerte'
+              ? 'text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900'
               : 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
         }
       });
