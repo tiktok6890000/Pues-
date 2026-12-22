@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -156,13 +155,13 @@
           class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
           Saldo al día
         </button>
-        <button type="button" onclick="seleccionarPlantilla('plan_pago')" id="btnTplPlanPago"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-sky-950/70 text-sky-200 border-sky-800 hover:bg-sky-900">
-          Plan de regularización
-        </button>
-        <button type="button" onclick="seleccionarPlantilla('canal_apoyo')" id="btnTplCanalApoyo"
+        <button type="button" onclick="seleccionarPlantilla('aviso_formal')" id="btnTplAvisoFormal"
           class="text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900">
-          Canal de apoyo
+          Aviso formal (4+ sem.)
+        </button>
+        <button type="button" onclick="seleccionarPlantilla('promocion')" id="btnTplPromocion"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-sky-950/70 text-sky-200 border-sky-800 hover:bg-sky-900">
+          Promoción crédito
         </button>
       </div>
 
@@ -173,10 +172,13 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <button type="button" onclick="copiarMensajeWA()"
-          class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">
-          Copiar mensaje
-        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="copiarMensajeWA()"
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">
+            Copiar mensaje
+          </button>
+          <span id="waEstadoCopiado" class="text-xs text-emerald-400 hidden">Copiado</span>
+        </div>
         <div class="flex gap-2">
           <button type="button" onclick="cerrarModalWA()"
             class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">
@@ -419,6 +421,7 @@
 
     let clienteWA = null;
     let plantillaActual = 'promesa';
+    let timerCopiado = null;
 
     function construirPlantilla(c, tipo) {
       const nombre = c.nombre || 'cliente';
@@ -436,11 +439,14 @@
       if (tipo === 'vencido') {
         return `🏦 *${entidad}*\nAviso de cuenta — *${nombre}*\nLe resumimos el estado actual de su crédito para facilitar su cierre de hoy:\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n• *Semanas registradas:* ${sem}\n\nPuede realizar su abono en agencia o canales digitales y enviarnos la captura — *${entidad}*.`;
       }
-      if (tipo === 'plan_pago') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, si hoy se le complica cubrir el monto completo, podemos revisar una alternativa de ordenación para su cuenta.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nRespóndanos qué abono puede hacer hoy y lo registramos en seguimiento — *${entidad}*.`;
+      if (tipo === 'aviso_formal') {
+        const notaSem = sem >= 4
+          ? `Su cuenta registra *${sem} semanas* de atraso, por lo que requiere regularización formal esta semana.`
+          : `Su cuenta registra *${sem} semana(s)* de atraso; le invitamos a regularizarla a tiempo para evitar escalamientos.`;
+        return `🏦 *${entidad}*\n*AVISO FORMAL DE CUENTA*\nEstimado/a *${nombre}*, ${notaSem}\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nCoordine su pago o plan de atención hoy mismo con su gestor — *${entidad}*.`;
       }
-      if (tipo === 'canal_apoyo') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, estamos a su disposición para orientarle sobre su saldo actual (*${saldoFin}* · pago requerido hoy: *${reqHoy}*).\n\nConsúltenos dudas de aplicación de pagos, recibos o horarios de atención — *${entidad}*.`;
+      if (tipo === 'promocion') {
+        return `🏦 *${entidad}*\nHola *${nombre}*, por ser parte de nuestra cartera le invitamos a consultar opciones de *crédito adicional o renovación* al mantener su cuenta al día.\n\n• *Saldo total/financiado actual:* ${saldoFin}\n• *Pago requerido hasta hoy:* ${reqHoy}\n\nEscríbanos si desea revisar disponibilidad — *${entidad}*.`;
       }
       return `🏦 *${entidad}*\nHola *${nombre}*, le compartimos el resumen de su cuenta: pago requerido hoy *${reqHoy}* · saldo total/financiado *${saldoFin}* — *${entidad}*.`;
     }
@@ -451,7 +457,8 @@
       clienteWA = c;
       const telClean = String(c.telefono || '').replace(/\D/g, '');
       document.getElementById('waClienteInfo').textContent = `${c.nombre} · Tel: ${telClean || 'Sin número'}`;
-      seleccionarPlantilla('promesa');
+      const inicial = Number(c.semanas || 0) >= 4 ? 'aviso_formal' : 'promesa';
+      seleccionarPlantilla(inicial);
       document.getElementById('modalWA').classList.remove('hidden');
     }
 
@@ -467,21 +474,26 @@
         promesa: 'btnTplPromesa',
         seguimiento: 'btnTplSeguimiento',
         vencido: 'btnTplVencido',
-        plan_pago: 'btnTplPlanPago',
-        canal_apoyo: 'btnTplCanalApoyo'
+        aviso_formal: 'btnTplAvisoFormal',
+        promocion: 'btnTplPromocion'
       };
       Object.entries(mapBtns).forEach(([k, btnId]) => {
         const el = document.getElementById(btnId);
         if (!el) return;
-        const isAlt = k === 'plan_pago' || k === 'canal_apoyo';
+        const isAviso = k === 'aviso_formal';
+        const isPromo = k === 'promocion';
         if (k === tipo) {
-          el.className = isAlt
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-sky-600 text-white border-sky-500 font-semibold'
-            : 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold';
+          el.className = isAviso
+            ? 'text-xs px-3 py-1.5 rounded-lg border bg-amber-500 text-slate-950 border-amber-400 font-semibold'
+            : isPromo
+              ? 'text-xs px-3 py-1.5 rounded-lg border bg-sky-600 text-white border-sky-500 font-semibold'
+              : 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold';
         } else {
-          el.className = isAlt
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-sky-950/70 text-sky-200 border-sky-800 hover:bg-sky-900'
-            : 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
+          el.className = isAviso
+            ? 'text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900'
+            : isPromo
+              ? 'text-xs px-3 py-1.5 rounded-lg border bg-sky-950/70 text-sky-200 border-sky-800 hover:bg-sky-900'
+              : 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
         }
       });
 
@@ -501,10 +513,23 @@
       a.href = telClean ? `https://wa.me/${numero}?text=${texto}` : '#';
     }
 
+    function mostrarAvisoCopiado() {
+      const el = document.getElementById('waEstadoCopiado');
+      if (!el) return;
+      el.classList.remove('hidden');
+      clearTimeout(timerCopiado);
+      timerCopiado = setTimeout(() => el.classList.add('hidden'), 1800);
+    }
+
     function copiarMensajeWA() {
       const txt = document.getElementById('waTextoMensaje').value || '';
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt);
+        navigator.clipboard.writeText(txt).then(mostrarAvisoCopiado).catch(() => mostrarAvisoCopiado());
+      } else {
+        const area = document.getElementById('waTextoMensaje');
+        area.select();
+        document.execCommand('copy');
+        mostrarAvisoCopiado();
       }
     }
 
