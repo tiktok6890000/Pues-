@@ -76,61 +76,199 @@
       <span id="estadoGuardado" class="text-xs text-emerald-400">Guardado automático activo</span>
     </section>
 
-    <!-- Buscador y filtros -->
-    <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center gap-3">
-      <div class="flex-1 min-w-[220px]">
-        <input type="text" id="buscador" oninput="renderizar()"
-          placeholder="Buscar cliente por nombre o teléfono..."
-          class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400" />
-      </div>
-      <select id="filtroEstatus" onchange="renderizar()"
-        class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
-        <option value="todos">Todos los estatus</option>
-        <option value="pago">Solo Estatus Pago</option>
-        <option value="pendiente">Pendientes</option>
-      </select>
-      <select id="filtroSemanas" onchange="renderizar()"
-        class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
-        <option value="todas">Todas las semanas</option>
-      </select>
+    <!-- Pestañas principales -->
+    <section class="flex flex-wrap items-center gap-2">
+      <button type="button" id="tabClientes" onclick="cambiarPestana('clientes')"
+        class="px-4 py-2 rounded-xl text-xs font-semibold border bg-amber-500 text-slate-950 border-amber-400 transition">
+        Clientes de cobranza
+      </button>
+      <button type="button" id="tabSinRegistrar" onclick="cambiarPestana('sin_registrar')"
+        class="px-4 py-2 rounded-xl text-xs font-semibold border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 transition">
+        Números sin registrar
+      </button>
     </section>
 
-    <!-- Barra de resumen visible arriba de la tabla (también para filtro Pago) -->
-    <div id="barraResumenFiltro" class="bg-emerald-950/40 border border-emerald-800/60 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
-      <span id="textoResumenFiltro" class="text-emerald-200 font-medium">Mostrando 0 clientes</span>
-      <span class="text-emerald-300 font-bold tabular-nums">Suma Saldo Financiado mostrado: <span id="sumaFiltradaFinanciado">L 0.00</span></span>
+    <!-- VISTA 1: CLIENTES -->
+    <div id="vistaClientes" class="space-y-4">
+      <!-- Buscador y filtros -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center gap-3">
+        <div class="flex-1 min-w-[220px]">
+          <input type="text" id="buscador" oninput="renderizar()"
+            placeholder="Buscar cliente por nombre o teléfono (incluye extras)..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+        <select id="filtroEstatus" onchange="renderizar()"
+          class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+          <option value="todos">Todos los estatus</option>
+          <option value="pago">Solo Estatus Pago</option>
+          <option value="pendiente">Pendientes</option>
+        </select>
+        <select id="filtroSemanas" onchange="renderizar()"
+          class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+          <option value="todas">Todas las semanas</option>
+        </select>
+      </section>
+
+      <!-- Barra de resumen visible arriba de la tabla -->
+      <div id="barraResumenFiltro" class="bg-emerald-950/40 border border-emerald-800/60 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span id="textoResumenFiltro" class="text-emerald-200 font-medium">Mostrando 0 clientes</span>
+        <span class="text-emerald-300 font-bold tabular-nums">Suma Saldo Financiado mostrado: <span id="sumaFiltradaFinanciado">L 0.00</span></span>
+      </div>
+
+      <!-- Tabla de clientes -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-950/80 border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-3">Cliente</th>
+                <th class="py-3 px-3">Teléfono</th>
+                <th class="py-3 px-3 text-center">Sem.</th>
+                <th class="py-3 px-3 text-right">Pago req. hoy</th>
+                <th class="py-3 px-3 text-right">Saldo total/financiado</th>
+                <th class="py-3 px-3 text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tablaClientes" class="divide-y divide-slate-800/80"></tbody>
+            <tfoot>
+              <tr class="bg-slate-950 border-t-2 border-emerald-700/70 font-bold text-sm">
+                <td colspan="4" class="py-3 px-3 text-right text-slate-300 uppercase text-xs tracking-wider">
+                  Suma Saldo total/financiado (mostrados):
+                </td>
+                <td id="footerSumaFinanciado" class="py-3 px-3 text-right text-emerald-400 tabular-nums text-base">
+                  L 0.00
+                </td>
+                <td colspan="1"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
     </div>
 
-    <!-- Tabla de clientes -->
-    <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-sm">
-          <thead>
-            <tr class="bg-slate-950/80 border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
-              <th class="py-3 px-3">Cliente</th>
-              <th class="py-3 px-3">Teléfono</th>
-              <th class="py-3 px-3 text-center">Sem.</th>
-              <th class="py-3 px-3 text-right">Pago req. hoy</th>
-              <th class="py-3 px-3 text-right">Saldo total/financiado</th>
-              <th class="py-3 px-3 text-center">Acción</th>
-            </tr>
-          </thead>
-          <tbody id="tablaClientes" class="divide-y divide-slate-800/80"></tbody>
-          <tfoot>
-            <tr class="bg-slate-950 border-t-2 border-emerald-700/70 font-bold text-sm">
-              <td colspan="4" class="py-3 px-3 text-right text-slate-300 uppercase text-xs tracking-wider">
-                Suma Saldo total/financiado (mostrados):
-              </td>
-              <td id="footerSumaFinanciado" class="py-3 px-3 text-right text-emerald-400 tabular-nums text-base">
-                L 0.00
-              </td>
-              <td colspan="1"></td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </section>
+    <!-- VISTA 2: NÚMEROS SIN REGISTRAR -->
+    <div id="vistaSinRegistrar" class="hidden space-y-4">
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 max-w-2xl">
+        <div>
+          <h2 class="text-base font-bold text-white">Números sin registrar</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Envío rápido por WhatsApp con mensaje predeterminado de atraso sin cargar al cliente en la base.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="sinRegNombre">Nombre y apellido</label>
+            <input type="text" id="sinRegNombre" oninput="actualizarMensajeSinRegistrar()"
+              placeholder="Ej: Carlos López"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="sinRegTelefono">Número de teléfono</label>
+            <div class="flex items-center bg-slate-950 border border-slate-700 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-emerald-400">
+              <span class="px-3 py-2 text-sm font-semibold text-emerald-400 bg-slate-900 border-r border-slate-800 select-none">+504</span>
+              <input type="tel" id="sinRegTelefono" maxlength="12" oninput="actualizarMensajeSinRegistrar()"
+                placeholder="98765432"
+                class="w-full bg-transparent px-3 py-2 text-sm text-white tabular-nums focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label class="text-xs text-slate-400" for="sinRegMensaje">Mensaje predeterminado (editable)</label>
+            <button type="button" onclick="restaurarPlantillaSinRegistrar()"
+              class="text-[11px] text-amber-300 hover:text-amber-200 underline">
+              Restaurar predeterminado
+            </button>
+          </div>
+          <textarea id="sinRegMensaje" rows="5" oninput="actualizarEnlaceSinRegistrar()"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-400"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="copiarMensajeSinRegistrar()"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">
+              Copiar mensaje
+            </button>
+            <span id="sinRegCopiado" class="text-xs text-emerald-400 hidden">Copiado</span>
+          </div>
+          <a id="sinRegEnlaceWA" href="#" target="_blank" rel="noopener noreferrer" onclick="registrarEnvioSinRegistrar()"
+            class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5">
+            Enviar por WhatsApp
+          </a>
+        </div>
+      </section>
+
+      <!-- Historial rápido de números sin registrar -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3 max-w-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Enviados recientemente (sin registrar)</h3>
+          <button type="button" onclick="limpiarHistorialSinRegistrar()" class="text-xs text-rose-300 hover:text-rose-200">
+            Limpiar historial
+          </button>
+        </div>
+        <div id="listaHistorialSinRegistrar" class="space-y-2 text-xs text-slate-400">
+          Aún no hay envíos registrados en esta pestaña.
+        </div>
+      </section>
+    </div>
   </main>
+
+  <!-- Modal Agregar / Gestionar Celulares -->
+  <div id="modalTel" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Celulares del cliente</h2>
+          <p id="telClienteInfo" class="text-xs text-amber-300 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="cerrarModalTel()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Principal actual:</span>
+          <span id="telPrincipalActual" class="font-semibold text-white tabular-nums">-</span>
+        </div>
+        <div id="telAnteriorBox" class="hidden flex items-center justify-between text-slate-400">
+          <span>Anterior registrado:</span>
+          <span id="telAnteriorValor" class="tabular-nums">-</span>
+        </div>
+        <div id="listaTelefonosExtra" class="space-y-1.5 pt-1"></div>
+      </div>
+
+      <form onsubmit="guardarTelefonoExtra(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1" for="nuevoTelefonoInput">Nuevo número de celular (8 dígitos)</label>
+          <div class="flex items-center bg-slate-950 border border-slate-700 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-amber-400">
+            <span class="px-3 py-2 text-sm font-semibold text-amber-400 bg-slate-900 border-r border-slate-800 select-none">+504</span>
+            <input type="tel" id="nuevoTelefonoInput" maxlength="12" required placeholder="98765432"
+              class="w-full bg-transparent px-3 py-2 text-sm text-white tabular-nums focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1" for="notaTelefonoInput">Nota opcional</label>
+          <input type="text" id="notaTelefonoInput" placeholder="Ej: Número nuevo / Esposa / Trabajo"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+          <input type="checkbox" id="hacerPrincipalCheck" checked class="rounded border-slate-600 bg-slate-950 text-amber-500 focus:ring-amber-400" />
+          <span>Marcar como número principal (guarda el anterior en historial)</span>
+        </label>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="cerrarModalTel()"
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">
+            Cerrar
+          </button>
+          <button type="submit"
+            class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs">
+            Guardar celular
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Modal Plantillas WhatsApp -->
   <div id="modalWA" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -141,6 +279,12 @@
           <p id="waClienteInfo" class="text-xs text-emerald-300 mt-0.5"></p>
         </div>
         <button onclick="cerrarModalWA()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div id="waSelectorNumeroBox" class="hidden">
+        <label class="block text-xs text-slate-400 mb-1" for="waNumeroSelect">Número destino</label>
+        <select id="waNumeroSelect" onchange="actualizarEnlaceWA()"
+          class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-400"></select>
       </div>
 
       <div class="flex flex-wrap gap-1.5">
@@ -192,9 +336,149 @@
 
   <script>
     const STORAGE_PREFIX = 'cobranza_azteca_dia_';
+    const SIN_REG_STORAGE_KEY = 'cobranza_azteca_sin_registrar_hist';
     const BASE_CLIENTES = [{"id": 1, "nombre": "GERMAN RENE RECARTE CASTRO", "telefono": "93391100", "semanas": 2, "monto": 478.0, "saldo_financiado": 15535.0}, {"id": 2, "nombre": "OLGA GRICELDA MEMBREÑO GOMEZ", "telefono": "94946724", "semanas": 2, "monto": 768.0, "saldo_financiado": 42033.0}, {"id": 3, "nombre": "ERICKSON ALBERTO HERRERA GUZMAN", "telefono": "99057650", "semanas": 2, "monto": 976.0, "saldo_financiado": 24054.0}, {"id": 4, "nombre": "JOSE BENIGNO GONZALES CASTELLANOS", "telefono": "93258572", "semanas": 2, "monto": 885.0, "saldo_financiado": 48900.0}, {"id": 5, "nombre": "MARCO ANTONIO MOLINA TREJO", "telefono": "94035289", "semanas": 2, "monto": 678.0, "saldo_financiado": 8475.0}, {"id": 6, "nombre": "HELDER ARIEL DEL CID MILLA", "telefono": "92981830", "semanas": 2, "monto": 1020.0, "saldo_financiado": 60095.0}, {"id": 7, "nombre": "LARISSA NICOLLE MATA SALAZAR", "telefono": "96723069", "semanas": 2, "monto": 3350.0, "saldo_financiado": 157457.0}, {"id": 8, "nombre": "MAIRA LICETH CASTELLANOS GARCIA", "telefono": "99332376", "semanas": 2, "monto": 1386.0, "saldo_financiado": 72989.0}, {"id": 9, "nombre": "IRVIN JOCSAN PADILLA CLAROS", "telefono": "87917407", "semanas": 2, "monto": 1800.0, "saldo_financiado": 91421.0}, {"id": 10, "nombre": "JAVIER ORLANDO GARCIA MORALES", "telefono": "98984077", "semanas": 2, "monto": 910.0, "saldo_financiado": 41405.0}, {"id": 11, "nombre": "CLAUDIA PASTORA DELCID", "telefono": "94803898", "semanas": 2, "monto": 714.0, "saldo_financiado": 5355.0}, {"id": 12, "nombre": "KARLA PATRICIA ENAMORADO VENTURA", "telefono": "96362172", "semanas": 2, "monto": 1212.0, "saldo_financiado": 40800.0}, {"id": 13, "nombre": "CARMEN IDANIA SUAZO PEREZ", "telefono": "94541317", "semanas": 2, "monto": 874.0, "saldo_financiado": 16456.0}, {"id": 14, "nombre": "MAYNOR EDUARDO REYES FLORES", "telefono": "88255783", "semanas": 2, "monto": 1939.0, "saldo_financiado": 30066.0}, {"id": 15, "nombre": "REYNA MERARY OSEGUERA ZELAYA", "telefono": "97169882", "semanas": 2, "monto": 356.0, "saldo_financiado": 3604.0}, {"id": 16, "nombre": "ROLANDO ENRIQUE PINEDA CERNA", "telefono": "97469974", "semanas": 2, "monto": 1010.0, "saldo_financiado": 23735.0}, {"id": 17, "nombre": "ALAN JOSUE CERRATO FLORES", "telefono": "33253170", "semanas": 2, "monto": 318.0, "saldo_financiado": 3975.0}, {"id": 18, "nombre": "REYNA MARINA CABALLERO REDONDO", "telefono": "97151155", "semanas": 2, "monto": 670.0, "saldo_financiado": 14950.0}, {"id": 19, "nombre": "WILLIAMS DUBAN RODRIGUEZ ORDOÑEZ", "telefono": "98340864", "semanas": 2, "monto": 692.0, "saldo_financiado": 17023.0}, {"id": 20, "nombre": "NELYN OSMAN AMAYA CHAVARRIA", "telefono": "95705862", "semanas": 2, "monto": 880.0, "saldo_financiado": 24792.0}, {"id": 21, "nombre": "JOSE BALDEMAR TURCIOS GALEANO", "telefono": "98733811", "semanas": 2, "monto": 410.0, "saldo_financiado": 2162.0}, {"id": 22, "nombre": "JORGE ALEXIS CASTILLO BELTRAN", "telefono": "92402334", "semanas": 2, "monto": 924.0, "saldo_financiado": 3678.0}, {"id": 23, "nombre": "ODALIS GIOMAR AYALA LARA", "telefono": "31822757", "semanas": 2, "monto": 235.0, "saldo_financiado": 14080.0}, {"id": 24, "nombre": "OLGA FLORINDA RIVAS DIAZ", "telefono": "92980019", "semanas": 2, "monto": 535.0, "saldo_financiado": 6247.0}, {"id": 25, "nombre": "JORGE LUIS REYES CASTRO", "telefono": "31853689", "semanas": 2, "monto": 948.0, "saldo_financiado": 33303.0}, {"id": 26, "nombre": "BLANCA ONEYDA EUCEDA CHAVARRIA", "telefono": "93139580", "semanas": 2, "monto": 263.0, "saldo_financiado": 12450.0}, {"id": 27, "nombre": "YEFERSON SABRIEL CASTRO VELASQUEZ", "telefono": "94684662", "semanas": 2, "monto": 1317.0, "saldo_financiado": 18645.0}, {"id": 28, "nombre": "BLANCA ROSA ANARIBA ARGUETA", "telefono": "98051406", "semanas": 2, "monto": 645.0, "saldo_financiado": 5273.0}, {"id": 29, "nombre": "REYNA ISABEL GARCIA YANEZ", "telefono": "96907790", "semanas": 2, "monto": 386.0, "saldo_financiado": 15911.0}, {"id": 30, "nombre": "MARVIN YOVANY MADRID CORTES", "telefono": "95229046", "semanas": 3, "monto": 765.0, "saldo_financiado": 7240.0}, {"id": 31, "nombre": "CARLA PATRICIA GONZALES LOPEZ", "telefono": "94984561", "semanas": 3, "monto": 1061.0, "saldo_financiado": 7130.0}, {"id": 32, "nombre": "DUNIA YOSELIN JIMENEZ ZUNIGA", "telefono": "94699563", "semanas": 3, "monto": 1129.0, "saldo_financiado": 7480.0}, {"id": 33, "nombre": "HECTOR ADALID ALVARADO CASTRO", "telefono": "94504058", "semanas": 3, "monto": 822.0, "saldo_financiado": 16714.0}, {"id": 34, "nombre": "KENIA EDILCE ORTIZ PEREZ", "telefono": "98386142", "semanas": 3, "monto": 478.0, "saldo_financiado": 3366.0}, {"id": 35, "nombre": "BRYAN DANIEL RIOS FUNEZ", "telefono": "96315448", "semanas": 3, "monto": 1268.0, "saldo_financiado": 19396.0}, {"id": 36, "nombre": "WILMER JOSUE CASTELLANOS DOMINGUEZ", "telefono": "97647004", "semanas": 3, "monto": 1284.0, "saldo_financiado": 7802.0}, {"id": 37, "nombre": "JUAN CARLOS REYES DIAZ", "telefono": "88335478", "semanas": 3, "monto": 729.0, "saldo_financiado": 24780.0}, {"id": 38, "nombre": "LINDA ESMERALDA ESPINOZA BANEGAS", "telefono": "98582640", "semanas": 3, "monto": 1866.0, "saldo_financiado": 17559.0}, {"id": 39, "nombre": "DENNSYL ISAI MALDONADO MORALES", "telefono": "95842758", "semanas": 3, "monto": 709.0, "saldo_financiado": 10231.0}, {"id": 40, "nombre": "EVELYN YOSELYN RAMOS MADRID", "telefono": "92192864", "semanas": 3, "monto": 926.0, "saldo_financiado": 3900.0}, {"id": 41, "nombre": "EDGARDO ANTONIO GRANADOS PINEDA", "telefono": "93382853", "semanas": 3, "monto": 1389.0, "saldo_financiado": 10836.0}, {"id": 42, "nombre": "FATIMA GUISSELLE ALFARO ZALDIVAR", "telefono": "93507157", "semanas": 4, "monto": 2545.0, "saldo_financiado": 26690.0}, {"id": 43, "nombre": "ANA ROSA JIMENEZ RODRIGUEZ", "telefono": "98893867", "semanas": 4, "monto": 1689.0, "saldo_financiado": 15771.0}, {"id": 44, "nombre": "OSEAS GADIEL DUARTE SAUCEDA", "telefono": "92789192", "semanas": 4, "monto": 1907.0, "saldo_financiado": 50070.0}, {"id": 45, "nombre": "LUIS YOVANY SANCHEZ", "telefono": "31888820", "semanas": 4, "monto": 1237.0, "saldo_financiado": 12809.0}, {"id": 46, "nombre": "ARYERY PAOLA GOMEZ LOPEZ", "telefono": "95365546", "semanas": 5, "monto": 704.0, "saldo_financiado": 2028.0}, {"id": 47, "nombre": "DIXON GILBERTO BATIZ REYES", "telefono": "98665619", "semanas": 5, "monto": 2268.0, "saldo_financiado": 58968.0}, {"id": 48, "nombre": "DULCE MARIA MORALES DELCID", "telefono": "95339740", "semanas": 5, "monto": 1278.0, "saldo_financiado": 10836.0}, {"id": 49, "nombre": "NORMAN LENIN CERROS BONILLA", "telefono": "97338074", "semanas": 5, "monto": 2454.0, "saldo_financiado": 25246.0}, {"id": 50, "nombre": "BELQUIS MARINA BARDALES DE LA O", "telefono": "96771889", "semanas": 5, "monto": 1961.0, "saldo_financiado": 27177.0}, {"id": 51, "nombre": "KARLA PATRICIA PAZ BANEGAS", "telefono": "97206774", "semanas": 5, "monto": 3620.0, "saldo_financiado": 50146.0}, {"id": 52, "nombre": "BAYRON JOSE HERNANDEZ SANCHEZ", "telefono": "94055834", "semanas": 6, "monto": 2488.0, "saldo_financiado": 4608.0}, {"id": 53, "nombre": "KENIA ELIZABETH FERNANDEZ REDONDO", "telefono": "99975464", "semanas": 6, "monto": 3121.0, "saldo_financiado": 20269.0}, {"id": 54, "nombre": "NALLELY ABIGAIL RECARTE LARA", "telefono": "96314530", "semanas": 6, "monto": 2291.0, "saldo_financiado": 14242.0}, {"id": 55, "nombre": "JOCYETH DAYANNE BONILLA NOLASCO", "telefono": "93119395", "semanas": 6, "monto": 1515.0, "saldo_financiado": 23511.0}, {"id": 56, "nombre": "MARIA DE LOS SANTO VELASQUEZ FLORES", "telefono": "96985569", "semanas": 7, "monto": 4406.0, "saldo_financiado": 35258.0}, {"id": 57, "nombre": "DAMARIS ONDINA RAMIREZ RAPALO", "telefono": "95751811", "semanas": 7, "monto": 2247.0, "saldo_financiado": 10570.0}, {"id": 58, "nombre": "JACOBO ACOSTA MARTINEZ", "telefono": "89747293", "semanas": 7, "monto": 2703.0, "saldo_financiado": 20331.0}, {"id": 59, "nombre": "KARLA YOHANA MOLINA HERNANDEZ", "telefono": "96462067", "semanas": 2, "monto": 118.0, "saldo_financiado": 66.203}, {"id": 60, "nombre": "CESAR LEONEL BUEZO BONILLA", "telefono": "92998090", "semanas": 2, "monto": 493.0, "saldo_financiado": 64.09}, {"id": 61, "nombre": "RUDY YOSSELY IRIAS GONZALEZ", "telefono": "88387777", "semanas": 2, "monto": 558.0, "saldo_financiado": 60.772}, {"id": 62, "nombre": "MARIA FLORICELDA MEMBREÑO DIAZ", "telefono": "88238357", "semanas": 2, "monto": 711.0, "saldo_financiado": 43.457}, {"id": 63, "nombre": "LUIS MANUEL ALVAREZ CRUZ", "telefono": "98477055", "semanas": 2, "monto": 468.0, "saldo_financiado": 33.243}, {"id": 64, "nombre": "MARIA NOLVIA LICONA HERNANDEZ", "telefono": "97521953", "semanas": 2, "monto": 225.0, "saldo_financiado": 29.025}, {"id": 65, "nombre": "LILIAN ARACELY OSEGUERA ZELAYA", "telefono": "94738494", "semanas": 2, "monto": 276.0, "saldo_financiado": 27.618}, {"id": 66, "nombre": "CRISTIAN ALEJANDRO GARCIA BAUTISTA", "telefono": "95901487", "semanas": 2, "monto": 288.0, "saldo_financiado": 27.165}, {"id": 67, "nombre": "MARIA ARGENTINA PEREZ FLORES", "telefono": "99284373", "semanas": 2, "monto": 1.0, "saldo_financiado": 25.285}, {"id": 68, "nombre": "KATERINE MICHEL ULLOA MARTINEZ", "telefono": "92777286", "semanas": 2, "monto": 606.0, "saldo_financiado": 18.816}, {"id": 69, "nombre": "MILTON NOE RAMIREZ FLORES", "telefono": "97456461", "semanas": 2, "monto": 116.0, "saldo_financiado": 9.818}];
 
     let clientesDia = [];
+    let editandoSinRegManual = false;
+
+    function normalizarTelefonoHN(valor) {
+      let digits = String(valor || '').replace(/\D/g, '');
+      if (digits.startsWith('504') && digits.length > 8) {
+        digits = digits.slice(3);
+      }
+      return digits;
+    }
+
+    function armarWaUrlHN(valor, texto) {
+      const digits = normalizarTelefonoHN(valor);
+      if (digits.length < 8) return '#';
+      return `https://wa.me/504${digits}?text=${encodeURIComponent(texto || '')}`;
+    }
+
+    function cambiarPestana(pestana) {
+      const esClientes = pestana === 'clientes';
+      document.getElementById('vistaClientes').classList.toggle('hidden', !esClientes);
+      document.getElementById('vistaSinRegistrar').classList.toggle('hidden', esClientes);
+
+      const tabC = document.getElementById('tabClientes');
+      const tabS = document.getElementById('tabSinRegistrar');
+      tabC.className = esClientes
+        ? 'px-4 py-2 rounded-xl text-xs font-semibold border bg-amber-500 text-slate-950 border-amber-400 transition'
+        : 'px-4 py-2 rounded-xl text-xs font-semibold border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 transition';
+      tabS.className = !esClientes
+        ? 'px-4 py-2 rounded-xl text-xs font-semibold border bg-amber-500 text-slate-950 border-amber-400 transition'
+        : 'px-4 py-2 rounded-xl text-xs font-semibold border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 transition';
+
+      if (!esClientes) {
+        if (!document.getElementById('sinRegMensaje').value.trim()) {
+          restaurarPlantillaSinRegistrar();
+        } else {
+          actualizarEnlaceSinRegistrar();
+        }
+        renderHistorialSinRegistrar();
+      }
+    }
+
+    function construirMensajeSinRegistrar(nombre) {
+      const saludo = nombre ? `Hola *${nombre}*` : 'Hola';
+      return `🏦 *Banco Azteca de Honduras*\n${saludo}, le recordamos que su cuenta presenta atraso con la institución. Por favor comuníquese hoy para coordinar su pago y evitar escalamiento — *Banco Azteca de Honduras*.`;
+    }
+
+    function restaurarPlantillaSinRegistrar() {
+      editandoSinRegManual = false;
+      const nombre = document.getElementById('sinRegNombre').value.trim();
+      document.getElementById('sinRegMensaje').value = construirMensajeSinRegistrar(nombre);
+      actualizarEnlaceSinRegistrar();
+    }
+
+    function actualizarMensajeSinRegistrar() {
+      const area = document.getElementById('sinRegMensaje');
+      const nombre = document.getElementById('sinRegNombre').value.trim();
+      if (!editandoSinRegManual) {
+        area.value = construirMensajeSinRegistrar(nombre);
+      }
+      actualizarEnlaceSinRegistrar();
+    }
+
+    function actualizarEnlaceSinRegistrar() {
+      const area = document.getElementById('sinRegMensaje');
+      if (document.activeElement === area) editandoSinRegManual = true;
+      const telClean = normalizarTelefonoHN(document.getElementById('sinRegTelefono').value);
+      const link = document.getElementById('sinRegEnlaceWA');
+      link.href = armarWaUrlHN(telClean, area.value || '');
+    }
+
+    function copiarMensajeSinRegistrar() {
+      const txt = document.getElementById('sinRegMensaje').value || '';
+      const mostrar = () => {
+        const el = document.getElementById('sinRegCopiado');
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(mostrar).catch(mostrar);
+      } else {
+        const area = document.getElementById('sinRegMensaje');
+        area.select();
+        document.execCommand('copy');
+        mostrar();
+      }
+    }
+
+    function obtenerHistorialSinRegistrar() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SIN_REG_STORAGE_KEY) || '[]');
+        return Array.isArray(raw) ? raw : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function registrarEnvioSinRegistrar() {
+      const telClean = normalizarTelefonoHN(document.getElementById('sinRegTelefono').value);
+      if (telClean.length < 8) return;
+      const nombre = document.getElementById('sinRegNombre').value.trim() || 'Sin nombre';
+      const hora = new Date().toLocaleTimeString('es-HN', { hour: '2-digit', minute: '2-digit' });
+      const hist = obtenerHistorialSinRegistrar().filter(x => x.telefono !== telClean);
+      hist.unshift({ nombre, telefono: telClean, hora });
+      localStorage.setItem(SIN_REG_STORAGE_KEY, JSON.stringify(hist.slice(0, 25)));
+      renderHistorialSinRegistrar();
+    }
+
+    function cargarDesdeHistorialSinRegistrar(nombre, telefono) {
+      document.getElementById('sinRegNombre').value = nombre === 'Sin nombre' ? '' : nombre;
+      document.getElementById('sinRegTelefono').value = normalizarTelefonoHN(telefono);
+      editandoSinRegManual = false;
+      actualizarMensajeSinRegistrar();
+    }
+
+    function limpiarHistorialSinRegistrar() {
+      localStorage.removeItem(SIN_REG_STORAGE_KEY);
+      renderHistorialSinRegistrar();
+    }
+
+    function renderHistorialSinRegistrar() {
+      const cont = document.getElementById('listaHistorialSinRegistrar');
+      const hist = obtenerHistorialSinRegistrar();
+      if (!hist.length) {
+        cont.innerHTML = '<p class="text-slate-500">Aún no hay envíos registrados en esta pestaña.</p>';
+        return;
+      }
+      cont.innerHTML = hist.map(item => `
+        <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
+          <div>
+            <span class="text-white font-medium">${item.nombre}</span>
+            <span class="text-emerald-300 tabular-nums ml-2">+504 ${item.telefono}</span>
+            <span class="text-slate-500 ml-2">${item.hora}</span>
+          </div>
+          <button type="button" onclick="cargarDesdeHistorialSinRegistrar('${item.nombre.replace(/'/g, '')}', '${item.telefono}')"
+            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs">
+            Usar
+          </button>
+        </div>
+      `).join('');
+    }
 
     function formatoLempiras(n) {
       return 'L ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -207,12 +491,21 @@
       return isNaN(n) ? 0 : n;
     }
 
+    function normalizarCliente(c) {
+      return {
+        ...c,
+        telefono: normalizarTelefonoHN(c.telefono),
+        telefono_anterior: c.telefono_anterior ? normalizarTelefonoHN(c.telefono_anterior) : '',
+        telefonos_extra: Array.isArray(c.telefonos_extra) ? c.telefonos_extra : []
+      };
+    }
+
     function claveDia(fecha) {
       return STORAGE_PREFIX + fecha;
     }
 
     function clonarBase() {
-      return BASE_CLIENTES.map(c => ({
+      return BASE_CLIENTES.map(c => normalizarCliente({
         ...c,
         estatus: 'pendiente',
         fecha_pago: null
@@ -224,7 +517,7 @@
       if (raw) {
         try {
           const parsed = JSON.parse(raw);
-          clientesDia = Array.isArray(parsed) ? parsed : clonarBase();
+          clientesDia = Array.isArray(parsed) ? parsed.map(normalizarCliente) : clonarBase();
         } catch {
           clientesDia = clonarBase();
         }
@@ -317,6 +610,22 @@
       document.getElementById('kpiAvancePct').textContent = pct.toFixed(1) + '% cobrado del saldo financiado';
     }
 
+    function obtenerTodosTelefonos(c) {
+      const lista = [];
+      const principal = normalizarTelefonoHN(c.telefono);
+      if (principal) lista.push({ numero: principal, label: 'Principal' });
+      (c.telefonos_extra || []).forEach((t, idx) => {
+        const num = normalizarTelefonoHN(t.numero);
+        if (num && !lista.some(x => x.numero === num)) {
+          lista.push({ numero: num, label: t.nota ? `Extra: ${t.nota}` : `Extra ${idx + 1}` });
+        }
+      });
+      if (c.telefono_anterior && !lista.some(x => x.numero === c.telefono_anterior)) {
+        lista.push({ numero: c.telefono_anterior, label: 'Anterior' });
+      }
+      return lista;
+    }
+
     function renderizar() {
       actualizarKPIs();
       const q = document.getElementById('buscador').value.trim().toLowerCase();
@@ -324,7 +633,8 @@
       const sem = document.getElementById('filtroSemanas').value;
 
       const filtrados = clientesDia.filter(c => {
-        const matchQ = !q || c.nombre.toLowerCase().includes(q) || String(c.telefono).includes(q);
+        const tels = obtenerTodosTelefonos(c).map(t => t.numero).join(' ');
+        const matchQ = !q || c.nombre.toLowerCase().includes(q) || tels.includes(q);
         const matchEst = est === 'todos' || c.estatus === est;
         const matchSem = sem === 'todas' || String(c.semanas) === sem;
         return matchQ && matchEst && matchSem;
@@ -348,7 +658,9 @@
           ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Pago</span>'
           : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">Pendiente</span>';
 
-        const telClean = String(c.telefono || '').replace(/\D/g, '');
+        const telClean = normalizarTelefonoHN(c.telefono);
+        const extrasCount = (c.telefonos_extra || []).length;
+        const tieneAlgo = obtenerTodosTelefonos(c).length > 0;
 
         return `
           <tr class="${esPago ? 'bg-emerald-950/25' : 'hover:bg-slate-800/40'} transition">
@@ -356,7 +668,9 @@
             <td class="py-2.5 px-3 text-slate-300 tabular-nums whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
                 <span>${telClean || '-'}</span>
-                ${telClean ? `<button type="button" onclick="abrirModalWA(${c.id})" title="Enviar por WhatsApp" class="inline-flex items-center justify-center bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md transition">WA</button>` : ''}
+                ${extrasCount > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">+${extrasCount}</span>` : ''}
+                <button type="button" onclick="abrirModalTel(${c.id})" title="Agregar celular nuevo / historial" class="inline-flex items-center justify-center bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-semibold px-1.5 py-0.5 rounded-md transition">Tel+</button>
+                ${tieneAlgo ? `<button type="button" onclick="abrirModalWA(${c.id})" title="Enviar por WhatsApp" class="inline-flex items-center justify-center bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md transition">WA</button>` : ''}
                 ${badge}
               </div>
             </td>
@@ -373,6 +687,119 @@
       }).join('');
     }
 
+    let clienteTelId = null;
+
+    function abrirModalTel(id) {
+      const c = clientesDia.find(x => x.id === id);
+      if (!c) return;
+      clienteTelId = id;
+
+      document.getElementById('telClienteInfo').textContent = c.nombre;
+      document.getElementById('telPrincipalActual').textContent = c.telefono ? `+504 ${c.telefono}` : 'Sin número';
+
+      const antBox = document.getElementById('telAnteriorBox');
+      if (c.telefono_anterior) {
+        antBox.classList.remove('hidden');
+        document.getElementById('telAnteriorValor').textContent = `+504 ${c.telefono_anterior}`;
+      } else {
+        antBox.classList.add('hidden');
+      }
+
+      const listaEl = document.getElementById('listaTelefonosExtra');
+      const extras = c.telefonos_extra || [];
+      if (!extras.length) {
+        listaEl.innerHTML = '<p class="text-slate-500">Sin números extra registrados.</p>';
+      } else {
+        listaEl.innerHTML = extras.map((t, idx) => `
+          <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5">
+            <div>
+              <span class="text-white font-semibold tabular-nums">+504 ${t.numero}</span>
+              ${t.nota ? `<span class="text-slate-400 ml-1.5">(${t.nota})</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="promoverTelefonoExtra(${idx})" class="text-[11px] px-2 py-0.5 rounded bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30">Principal</button>
+              <button type="button" onclick="eliminarTelefonoExtra(${idx})" class="text-[11px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 hover:bg-rose-900">&times;</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('nuevoTelefonoInput').value = '';
+      document.getElementById('notaTelefonoInput').value = '';
+      document.getElementById('hacerPrincipalCheck').checked = true;
+      document.getElementById('modalTel').classList.remove('hidden');
+      document.getElementById('nuevoTelefonoInput').focus();
+    }
+
+    function cerrarModalTel() {
+      clienteTelId = null;
+      document.getElementById('modalTel').classList.add('hidden');
+    }
+
+    function guardarTelefonoExtra(e) {
+      e.preventDefault();
+      const c = clientesDia.find(x => x.id === clienteTelId);
+      if (!c) return;
+
+      const nuevo = normalizarTelefonoHN(document.getElementById('nuevoTelefonoInput').value);
+      const nota = String(document.getElementById('notaTelefonoInput').value || '').trim();
+      const hacerPrincipal = document.getElementById('hacerPrincipalCheck').checked;
+
+      if (nuevo.length < 8) {
+        alert('Ingresa un número válido de al menos 8 dígitos.');
+        return;
+      }
+
+      c.telefonos_extra = Array.isArray(c.telefonos_extra) ? c.telefonos_extra : [];
+
+      if (hacerPrincipal) {
+        if (c.telefono && c.telefono !== nuevo) {
+          c.telefono_anterior = c.telefono;
+          if (!c.telefonos_extra.some(t => t.numero === c.telefono)) {
+            c.telefonos_extra.unshift({ numero: c.telefono, nota: 'Anterior', fecha: new Date().toISOString().slice(0, 10) });
+          }
+        }
+        c.telefono = nuevo;
+      } else {
+        if (nuevo !== c.telefono && !c.telefonos_extra.some(t => t.numero === nuevo)) {
+          c.telefonos_extra.push({ numero: nuevo, nota: nota || 'Respaldo', fecha: new Date().toISOString().slice(0, 10) });
+        }
+      }
+
+      guardarDia();
+      renderizar();
+      abrirModalTel(c.id);
+    }
+
+    function promoverTelefonoExtra(idx) {
+      const c = clientesDia.find(x => x.id === clienteTelId);
+      if (!c || !c.telefonos_extra[idx]) return;
+      const elegido = c.telefonos_extra[idx].numero;
+      const anterior = c.telefono;
+
+      c.telefonos_extra.splice(idx, 1);
+      if (anterior && anterior !== elegido) {
+        c.telefono_anterior = anterior;
+        if (!c.telefonos_extra.some(t => t.numero === anterior)) {
+          c.telefonos_extra.unshift({ numero: anterior, nota: 'Anterior', fecha: new Date().toISOString().slice(0, 10) });
+        }
+      }
+      c.telefono = elegido;
+
+      guardarDia();
+      renderizar();
+      abrirModalTel(c.id);
+    }
+
+    function eliminarTelefonoExtra(idx) {
+      const c = clientesDia.find(x => x.id === clienteTelId);
+      if (!c || !c.telefonos_extra[idx]) return;
+      c.telefonos_extra.splice(idx, 1);
+      guardarDia();
+      renderizar();
+      abrirModalTel(c.id);
+    }
+
     function importarExcel(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -387,10 +814,12 @@
           e.target.value = '';
           return;
         }
-        clientesDia = rows.map((r, i) => ({
+        clientesDia = rows.map((r, i) => normalizarCliente({
           id: i + 1,
           nombre: String(r.Nombre || r.nombre || '').trim(),
-          telefono: String(r.Telefono || r.telefono || '').replace(/\D/g, ''),
+          telefono: normalizarTelefonoHN(r.Telefono || r.telefono || ''),
+          telefono_anterior: normalizarTelefonoHN(r['Telefono anterior'] || r.telefono_anterior || ''),
+          telefonos_extra: [],
           semanas: parseNumero(r.Semanas || r.semanas || 0),
           monto: parseNumero(r.Monto || r.monto || 0),
           saldo_financiado: parseNumero(r['Saldo total/financiado'] || r['SALDO TOTAL/FINANCIADO'] || r.Saldo || 0),
@@ -412,6 +841,8 @@
       const rows = clientesDia.map(c => ({
         Nombre: c.nombre,
         Telefono: c.telefono,
+        'Telefono anterior': c.telefono_anterior || '',
+        'Telefonos extra': (c.telefonos_extra || []).map(t => t.nota ? `${t.numero} (${t.nota})` : t.numero).join(' | '),
         Semanas: c.semanas,
         'Pago requerido hasta hoy': c.monto,
         'Saldo total/financiado': c.saldo_financiado,
@@ -463,8 +894,19 @@
       const c = clientesDia.find(x => x.id === id);
       if (!c) return;
       clienteWA = c;
-      const telClean = String(c.telefono || '').replace(/\D/g, '');
-      document.getElementById('waClienteInfo').textContent = `${c.nombre} · Tel: ${telClean || 'Sin número'}`;
+      const tels = obtenerTodosTelefonos(c);
+      const selBox = document.getElementById('waSelectorNumeroBox');
+      const sel = document.getElementById('waNumeroSelect');
+
+      if (tels.length > 1) {
+        sel.innerHTML = tels.map(t => `<option value="${t.numero}">+504 ${t.numero} (${t.label})</option>`).join('');
+        selBox.classList.remove('hidden');
+      } else {
+        sel.innerHTML = tels[0] ? `<option value="${tels[0].numero}">+504 ${tels[0].numero}</option>` : '';
+        selBox.classList.add('hidden');
+      }
+
+      document.getElementById('waClienteInfo').textContent = `${c.nombre} · Tel: ${tels[0]?.numero ? '+504 ' + tels[0].numero : 'Sin número'}`;
       const sem = Number(c.semanas || 0);
       const inicial = sem >= 7 ? 'cubeta_7_8_fuerte' : (sem >= 5 ? 'cubeta_5_6_fuerte' : 'promesa');
       seleccionarPlantilla(inicial);
@@ -512,11 +954,11 @@
 
     function actualizarEnlaceWA() {
       if (!clienteWA) return;
-      const telClean = String(clienteWA.telefono || '').replace(/\D/g, '');
-      const numero = telClean.startsWith('504') ? telClean : ('504' + telClean);
-      const texto = encodeURIComponent(document.getElementById('waTextoMensaje').value || '');
+      const selVal = document.getElementById('waNumeroSelect')?.value;
+      const telClean = normalizarTelefonoHN(selVal || clienteWA.telefono || '');
+      const texto = document.getElementById('waTextoMensaje').value || '';
       const a = document.getElementById('waEnlaceEnviar');
-      a.href = telClean ? `https://wa.me/${numero}?text=${texto}` : '#';
+      a.href = armarWaUrlHN(telClean, texto);
     }
 
     function mostrarAvisoCopiado() {
@@ -542,6 +984,8 @@
     window.addEventListener('DOMContentLoaded', () => {
       const fecha = document.getElementById('fechaDia').value;
       cargarDia(fecha);
+      restaurarPlantillaSinRegistrar();
+      renderHistorialSinRegistrar();
     });
   </script>
 </body>
