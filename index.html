@@ -162,7 +162,13 @@
               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-400" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1" for="sinRegTelefono">Número de teléfono</label>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs text-slate-400" for="sinRegTelefono">Número de teléfono</label>
+              <button type="button" onclick="seleccionarContactoSinRegistrar()"
+                class="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline">
+                Contactos
+              </button>
+            </div>
             <div class="flex items-center bg-slate-950 border border-slate-700 rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-emerald-400">
               <span class="px-3 py-2 text-sm font-semibold text-emerald-400 bg-slate-900 border-r border-slate-800 select-none">+504</span>
               <input type="tel" id="sinRegTelefono" maxlength="12" oninput="actualizarMensajeSinRegistrar()"
@@ -388,6 +394,27 @@
       const digits = normalizarTelefonoHN(valor);
       if (digits.length < 8) return '#';
       return `https://wa.me/504${digits}?text=${encodeURIComponent(texto || '')}`;
+    }
+
+    async function seleccionarContactoSinRegistrar() {
+      if (!('contacts' in navigator && 'ContactsManager' in window)) {
+        alert('Tu navegador no permite leer contactos desde la web (funciona en Chrome para Android por HTTPS). En iPhone, copia y pega el número.');
+        return;
+      }
+      try {
+        const contactos = await navigator.contacts.select(['tel'], { multiple: false });
+        if (contactos && contactos.length > 0) {
+          const tel = (contactos[0].tel && contactos[0].tel[0])
+            ? normalizarTelefonoHN(contactos[0].tel[0])
+            : '';
+          if (tel) {
+            document.getElementById('sinRegTelefono').value = tel;
+            actualizarMensajeSinRegistrar();
+          }
+        }
+      } catch (err) {
+        console.log('Selección de contacto cancelada', err);
+      }
     }
 
     function cambiarPestana(pestana) {
