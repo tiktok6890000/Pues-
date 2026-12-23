@@ -208,6 +208,26 @@
               class="text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900">
               Cancelación / liquidación
             </button>
+            <button type="button" id="btnSinReg_abono" onclick="seleccionarPlantillaSinRegistrar('abono')"
+              class="text-xs px-3 py-1.5 rounded-lg border bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900">
+              Abono recibido
+            </button>
+            <button type="button" id="btnSinReg_recordatorio" onclick="seleccionarPlantillaSinRegistrar('recordatorio')"
+              class="text-xs px-3 py-1.5 rounded-lg border bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900">
+              Recordatorio amable
+            </button>
+            <button type="button" id="btnSinReg_vencimiento" onclick="seleccionarPlantillaSinRegistrar('vencimiento')"
+              class="text-xs px-3 py-1.5 rounded-lg border bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900">
+              Vencimiento hoy
+            </button>
+            <button type="button" id="btnSinReg_preaviso" onclick="seleccionarPlantillaSinRegistrar('preaviso')"
+              class="text-xs px-3 py-1.5 rounded-lg border bg-orange-950/70 text-orange-200 border-orange-800 hover:bg-orange-900">
+              Preaviso de cobro
+            </button>
+            <button type="button" id="btnSinReg_convenio" onclick="seleccionarPlantillaSinRegistrar('convenio')"
+              class="text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900">
+              Cierre de convenio
+            </button>
           </div>
         </div>
 
@@ -335,6 +355,18 @@
           class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
           Recordatorio
         </button>
+        <button type="button" onclick="seleccionarPlantilla('abono_realizado')" id="btnTplAbonoRealizado"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900">
+          Abono realizado
+        </button>
+        <button type="button" onclick="seleccionarPlantilla('cubeta_1_2')" id="btnTplCubeta12"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900">
+          Cubetas 1-2 (inicio)
+        </button>
+        <button type="button" onclick="seleccionarPlantilla('cubeta_3_4')" id="btnTplCubeta34"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900">
+          Cubetas 3-4 (seguimiento)
+        </button>
         <button type="button" onclick="seleccionarPlantilla('cubeta_5_6_fuerte')" id="btnTplCubeta56"
           class="text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900">
           Cubetas 5–6 (remisión)
@@ -342,6 +374,14 @@
         <button type="button" onclick="seleccionarPlantilla('cubeta_7_8_fuerte')" id="btnTplCubeta78"
           class="text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900">
           Cubetas 7–8 (cierre)
+        </button>
+        <button type="button" onclick="seleccionarPlantilla('cobro_atrasado')" id="btnTplCobroAtrasado"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-200 border-red-800 hover:bg-red-900">
+          Cobro atrasado
+        </button>
+        <button type="button" onclick="seleccionarPlantilla('promesa_pago')" id="btnTplPromesaPago"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900">
+          Promesa de pago
         </button>
       </div>
 
@@ -459,27 +499,55 @@
       if (tipo === 'cancelacion') {
         return `🏦 *${entidad}*\n${saludo}, le recordamos que su cuenta presenta atraso con la institución. El monto indicado para cancelar / regularizar hoy es *${montoTxt}*.\n\nSolicite confirmación de su pago por este medio — *${entidad}*.`;
       }
+      if (tipo === 'abono') {
+        return `🏦 *${entidad}*\n${saludo}, agradecemos su abono por *${montoTxt}*.\n\nPor favor envíe su comprobante legible por este chat para confirmar la aplicación en su cuenta — *${entidad}*.`;
+      }
+      if (tipo === 'recordatorio') {
+        return `🏦 *${entidad}*\n${saludo}, le enviamos un recordatorio cordial sobre su cuota pendiente de *${montoTxt}*.\n\nSi ya realizó el pago, comparta el comprobante por este medio — *${entidad}*.`;
+      }
+      if (tipo === 'vencimiento') {
+        return `🏦 *${entidad}*\n${saludo}, hoy vence el monto requerido de *${montoTxt}* en su cuenta.\n\nConfirme su pago hoy para evitar atraso o cargos adicionales — *${entidad}*.`;
+      }
+      if (tipo === 'preaviso') {
+        return `🏦 *${entidad}*\n*PREAVISO DE COBRO — ${nombre || 'CLIENTE'}*\n\nSu cuenta presenta atraso pendiente por *${montoTxt}* y está próxima a revisión de ruta / gestión de recuperación.\n\nComuníquese hoy para coordinar su pago — *${entidad}*.`;
+      }
+      if (tipo === 'convenio') {
+        return `🏦 *${entidad}*\n${saludo}, le confirmamos los detalles de su *convenio / acuerdo de pago* por *${montoTxt}*.\n\nRecuerde enviar su comprobante por este chat al completar el pago — *${entidad}*.`;
+      }
       return `🏦 *${entidad}*\n${saludo}, le recordamos que su cuenta presenta atraso con la institución. Monto a pagar hoy: *${montoTxt}*. Por favor comuníquese hoy para coordinar su pago — *${entidad}*.`;
     }
 
     function estilosBotonesSinRegistrar(tipo) {
-      const tipos = ['atraso', 'compromiso', 'seguimiento', 'embargo', 'cancelacion'];
-      tipos.forEach(t => {
+      const estilosActivo = {
+        atraso: 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold',
+        compromiso: 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold',
+        seguimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold',
+        embargo: 'text-xs px-3 py-1.5 rounded-lg border bg-rose-600 text-white border-rose-500 font-semibold',
+        cancelacion: 'text-xs px-3 py-1.5 rounded-lg border bg-amber-500 text-slate-950 border-amber-400 font-semibold',
+        abono: 'text-xs px-3 py-1.5 rounded-lg border bg-blue-600 text-white border-blue-500 font-semibold',
+        recordatorio: 'text-xs px-3 py-1.5 rounded-lg border bg-teal-600 text-white border-teal-500 font-semibold',
+        vencimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-yellow-500 text-slate-950 border-yellow-400 font-semibold',
+        preaviso: 'text-xs px-3 py-1.5 rounded-lg border bg-orange-600 text-white border-orange-500 font-semibold',
+        convenio: 'text-xs px-3 py-1.5 rounded-lg border bg-purple-600 text-white border-purple-500 font-semibold'
+      };
+
+      const estilosInactivo = {
+        atraso: 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
+        compromiso: 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
+        seguimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
+        embargo: 'text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900',
+        cancelacion: 'text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900',
+        abono: 'text-xs px-3 py-1.5 rounded-lg border bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900',
+        recordatorio: 'text-xs px-3 py-1.5 rounded-lg border bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900',
+        vencimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900',
+        preaviso: 'text-xs px-3 py-1.5 rounded-lg border bg-orange-950/70 text-orange-200 border-orange-800 hover:bg-orange-900',
+        convenio: 'text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900'
+      };
+
+      Object.keys(estilosActivo).forEach(t => {
         const el = document.getElementById('btnSinReg_' + t);
         if (!el) return;
-        if (t === tipo) {
-          el.className = t === 'embargo'
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-rose-600 text-white border-rose-500 font-semibold'
-            : t === 'cancelacion'
-              ? 'text-xs px-3 py-1.5 rounded-lg border bg-amber-500 text-slate-950 border-amber-400 font-semibold'
-              : 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold';
-        } else {
-          el.className = t === 'embargo'
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900'
-            : t === 'cancelacion'
-              ? 'text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900'
-              : 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
-        }
+        el.className = t === tipo ? estilosActivo[t] : estilosInactivo[t];
       });
     }
 
@@ -998,6 +1066,21 @@
       if (tipo === 'cubeta_7_8_fuerte') {
         return `🏦 *${entidad}*\n*NOTIFICACIÓN URGENTE DE CIERRE DE EXPEDIENTE — ${nombre}*\n\nSu crédito acumula *${sem} semanas* sin regularización y el expediente ha sido escalado para *revisión de acciones de recuperación* previstas en su contrato.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Semanas:* ${sem}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nSi no se registra un abono o acuerdo formal hoy mismo, el caso avanzará según el procedimiento interno asignado. Envíe su comprobante legible por este chat para documentar su pago.`;
       }
+      if (tipo === 'abono_realizado') {
+        return `🏦 *${entidad}*\nHola *${nombre}*, gracias por su abono recibido.\n\n• *Semanas:* ${sem}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nPor favor comparta su comprobante legible por este chat para confirmar la aplicación de su pago — *${entidad}*.`;
+      }
+      if (tipo === 'cubeta_1_2') {
+        return `🏦 *${entidad}*\nHola *${nombre}*, su cuenta inicia con atraso leve (*${sem} semanas*). Le invitamos a regularizarla hoy para evitar cargos adicionales o escalamiento.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante por este medio al realizar su pago — *${entidad}*.`;
+      }
+      if (tipo === 'cubeta_3_4') {
+        return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento preventivo a su cuenta con *${sem} semanas* en atraso.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEs importante coordinar su abono hoy para evitar que el expediente pase a una etapa de remisión — *${entidad}*.`;
+      }
+      if (tipo === 'cobro_atrasado') {
+        return `🏦 *${entidad}*\n*AVISO DE COBRO ATRASADO — ${nombre}*\n\nSu cuenta mantiene saldo pendiente de regularización con *${sem} semanas* de atraso.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nComuníquese hoy mismo o envíe su comprobante de pago para actualizar su estatus — *${entidad}*.`;
+      }
+      if (tipo === 'promesa_pago') {
+        return `🏦 *${entidad}*\nHola *${nombre}*, queda pendiente la confirmación de su *promesa de pago* para el día de hoy.\n\n• *Semanas:* ${sem}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nIndíquenos la hora aproximada de pago y envíe el comprobante legible por este chat — *${entidad}*.`;
+      }
       return `🏦 *${entidad}*\nHola *${nombre}*, le compartimos el resumen de su cuenta: pago requerido hoy *${reqHoy}* · saldo total/financiado *${saldoFin}* — *${entidad}*.`;
     }
 
@@ -1035,25 +1118,43 @@
       const mapBtns = {
         promesa: 'btnTplPromesa',
         seguimiento: 'btnTplSeguimiento',
+        abono_realizado: 'btnTplAbonoRealizado',
+        cubeta_1_2: 'btnTplCubeta12',
+        cubeta_3_4: 'btnTplCubeta34',
         cubeta_5_6_fuerte: 'btnTplCubeta56',
-        cubeta_7_8_fuerte: 'btnTplCubeta78'
+        cubeta_7_8_fuerte: 'btnTplCubeta78',
+        cobro_atrasado: 'btnTplCobroAtrasado',
+        promesa_pago: 'btnTplPromesaPago'
       };
+
+      const estilosActivo = {
+        promesa: 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold',
+        seguimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold',
+        abono_realizado: 'text-xs px-3 py-1.5 rounded-lg border bg-blue-600 text-white border-blue-500 font-semibold',
+        cubeta_1_2: 'text-xs px-3 py-1.5 rounded-lg border bg-yellow-500 text-slate-950 border-yellow-400 font-semibold',
+        cubeta_3_4: 'text-xs px-3 py-1.5 rounded-lg border bg-teal-600 text-white border-teal-500 font-semibold',
+        cubeta_5_6_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-amber-500 text-slate-950 border-amber-400 font-semibold',
+        cubeta_7_8_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-rose-600 text-white border-rose-500 font-semibold',
+        cobro_atrasado: 'text-xs px-3 py-1.5 rounded-lg border bg-red-600 text-white border-red-500 font-semibold',
+        promesa_pago: 'text-xs px-3 py-1.5 rounded-lg border bg-purple-600 text-white border-purple-500 font-semibold'
+      };
+
+      const estilosInactivo = {
+        promesa: 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
+        seguimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
+        abono_realizado: 'text-xs px-3 py-1.5 rounded-lg border bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900',
+        cubeta_1_2: 'text-xs px-3 py-1.5 rounded-lg border bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900',
+        cubeta_3_4: 'text-xs px-3 py-1.5 rounded-lg border bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900',
+        cubeta_5_6_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900',
+        cubeta_7_8_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900',
+        cobro_atrasado: 'text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-200 border-red-800 hover:bg-red-900',
+        promesa_pago: 'text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900'
+      };
+
       Object.entries(mapBtns).forEach(([k, btnId]) => {
         const el = document.getElementById(btnId);
         if (!el) return;
-        if (k === tipo) {
-          el.className = k === 'cubeta_7_8_fuerte'
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-rose-600 text-white border-rose-500 font-semibold'
-            : k === 'cubeta_5_6_fuerte'
-              ? 'text-xs px-3 py-1.5 rounded-lg border bg-amber-500 text-slate-950 border-amber-400 font-semibold'
-              : 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold';
-        } else {
-          el.className = k === 'cubeta_7_8_fuerte'
-            ? 'text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900'
-            : k === 'cubeta_5_6_fuerte'
-              ? 'text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900'
-              : 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700';
-        }
+        el.className = k === tipo ? estilosActivo[k] : estilosInactivo[k];
       });
 
       const txt = construirPlantilla(clienteWA, tipo);
