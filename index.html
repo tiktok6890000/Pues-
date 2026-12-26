@@ -385,6 +385,20 @@
         </button>
       </div>
 
+      <!-- Monto manual antes de enviar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2">
+        <label class="text-xs text-slate-300 font-medium" for="waMontoManual">Monto manual (L):</label>
+        <div class="flex items-center gap-2">
+          <input type="number" id="waMontoManual" step="0.01" min="0" oninput="aplicarMontoManualWA()"
+            placeholder="Ej: 1856.00"
+            class="w-32 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-amber-300 font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+          <button type="button" onclick="restaurarMontoClienteWA()"
+            class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
+            Restaurar
+          </button>
+        </div>
+      </div>
+
       <div>
         <label class="block text-xs text-slate-400 mb-1" for="waTextoMensaje">Mensaje (editable antes de enviar)</label>
         <textarea id="waTextoMensaje" rows="7"
@@ -1101,10 +1115,36 @@
       }
 
       document.getElementById('waClienteInfo').textContent = `${c.nombre} · Tel: ${tels[0]?.numero ? '+504 ' + tels[0].numero : 'Sin número'}`;
+      document.getElementById('waMontoManual').value = Number(c.monto || 0);
+
       const sem = Number(c.semanas || 0);
       const inicial = sem >= 7 ? 'cubeta_7_8_fuerte' : (sem >= 5 ? 'cubeta_5_6_fuerte' : 'promesa');
       seleccionarPlantilla(inicial);
       document.getElementById('modalWA').classList.remove('hidden');
+    }
+
+    function restaurarMontoClienteWA() {
+      if (!clienteWA) return;
+      document.getElementById('waMontoManual').value = Number(clienteWA.monto || 0);
+      aplicarMontoManualWA();
+    }
+
+    function aplicarMontoManualWA() {
+      if (!clienteWA) return;
+      const raw = document.getElementById('waMontoManual').value;
+      const montoNum = raw === '' ? parseNumero(clienteWA.monto) : parseNumero(raw);
+      const montoTxt = formatoLempiras(montoNum);
+      const area = document.getElementById('waTextoMensaje');
+      let txt = area.value || construirPlantilla({ ...clienteWA, monto: montoNum }, plantillaActual);
+
+      if (/L\s*[0-9,]+(?:\.[0-9]{1,2})?/.test(txt)) {
+        txt = txt.replace(/L\s*[0-9,]+(?:\.[0-9]{1,2})?/, montoTxt);
+      } else {
+        txt = construirPlantilla({ ...clienteWA, monto: montoNum }, plantillaActual);
+      }
+
+      area.value = txt;
+      actualizarEnlaceWA();
     }
 
     function cerrarModalWA() {
@@ -1157,7 +1197,12 @@
         el.className = k === tipo ? estilosActivo[k] : estilosInactivo[k];
       });
 
-      const txt = construirPlantilla(clienteWA, tipo);
+      const montoInput = document.getElementById('waMontoManual')?.value;
+      const montoEfectivo = (montoInput !== '' && montoInput !== undefined)
+        ? parseNumero(montoInput)
+        : clienteWA.monto;
+
+      const txt = construirPlantilla({ ...clienteWA, monto: montoEfectivo }, tipo);
       const area = document.getElementById('waTextoMensaje');
       area.value = txt;
       actualizarEnlaceWA();
