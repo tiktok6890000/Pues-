@@ -375,6 +375,10 @@
           class="text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900">
           Cubetas 7–8 (cierre)
         </button>
+        <button type="button" onclick="seleccionarPlantilla('embargo_domiciliario_7sem')" id="btnTplEmbargo7Sem"
+          class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900">
+          Embargo domiciliario (7+ sem)
+        </button>
         <button type="button" onclick="seleccionarPlantilla('cobro_atrasado')" id="btnTplCobroAtrasado"
           class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-200 border-red-800 hover:bg-red-900">
           Cobro atrasado
@@ -401,7 +405,7 @@
 
       <div>
         <label class="block text-xs text-slate-400 mb-1" for="waTextoMensaje">Mensaje (editable antes de enviar)</label>
-        <textarea id="waTextoMensaje" rows="7"
+        <textarea id="waTextoMensaje" rows="8"
           class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-400"></textarea>
       </div>
 
@@ -508,7 +512,7 @@
         return `🏦 *${entidad}*\n${saludo}, damos seguimiento a su *promesa de cancelación / pago* acordada por *${montoTxt}*.\n\nConfirme hoy su comprobante o hora exacta de pago para evitar escalamiento — *${entidad}*.`;
       }
       if (tipo === 'embargo') {
-        return `🏦 *${entidad}*\n*AVISO DE ESCALAMIENTO / EMBARGO — ${nombre || 'CLIENTE'}*\n\nSu cuenta registra atraso con la institución y monto requerido hoy de *${montoTxt}*. De no regularizarse, el caso pasará a revisión de acciones de recuperación y medidas previstas en contrato (incluyendo embargo o retención según aplique).\n\nComuníquese hoy mismo — *${entidad}*.`;
+        return `🏦 *${entidad}*\n*AVISO DE ESCALAMIENTO / EMBARGO DOMICILIARIO — ${nombre || 'CLIENTE'}*\n\nSu cuenta registra atraso con la institución y monto requerido hoy de *${montoTxt}*. De no regularizarse, el caso pasará a diligencia de recuperación y embargo domiciliario sobre artículos y bienes muebles del domicilio (electrodomésticos, mobiliario, equipos u otros bienes susceptibles de traba conforme al contrato).\n\nComuníquese hoy mismo — *${entidad}*.`;
       }
       if (tipo === 'cancelacion') {
         return `🏦 *${entidad}*\n${saludo}, le recordamos que su cuenta presenta atraso con la institución. El monto indicado para cancelar / regularizar hoy es *${montoTxt}*.\n\nSolicite confirmación de su pago por este medio — *${entidad}*.`;
@@ -1061,7 +1065,6 @@
 
     function construirPlantilla(c, tipo) {
       const nombre = c.nombre || 'cliente';
-      const sem = Number(c.semanas || 0);
       const reqHoy = formatoLempiras(c.monto);
       const saldoFin = formatoLempiras(c.saldo_financiado);
       const entidad = 'Banco Azteca de Honduras';
@@ -1069,31 +1072,34 @@
       const refInterna = generarReferenciaInterna(c, fechaDia);
 
       if (tipo === 'promesa') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, confirmemos hoy el acuerdo para mantener su cuenta al día.\n\n• *Semanas:* ${sem}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante legible por este chat para registrar su pago — *${entidad}*.`;
+        return `🏦 *${entidad}*\nHola *${nombre}*, confirmemos hoy el acuerdo para mantener su cuenta al día.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante legible por este chat para registrar su pago — *${entidad}*.`;
       }
       if (tipo === 'seguimiento') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento a su crédito pendiente de regularización.\n\n• *Semanas:* ${sem}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nConfirme hoy su abono o fecha exacta de pago — *${entidad}*.`;
+        return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento a su crédito pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nConfirme hoy su abono o fecha exacta de pago — *${entidad}*.`;
       }
       if (tipo === 'cubeta_5_6_fuerte') {
-        return `🏦 *${entidad}*\n*PREAVISO FORMAL DE REMISIÓN — ${nombre}*\n\nSu cuenta acumula *${sem} semanas* sin regularización y se encuentra en el intervalo previo a *remisión formal de expediente* para evaluación de acciones de recuperación previstas en su contrato (incluyendo coordinación de ruta o revisión de cobro).\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nRealice su abono hoy mismo antes del cierre de jornada y envíe el comprobante para detener la remisión.`;
+        return `🏦 *${entidad}*\n*PREAVISO FORMAL DE REMISIÓN — ${nombre}*\n\nSu cuenta se encuentra en el intervalo previo a *remisión formal de expediente* para evaluación de acciones de recuperación previstas en su contrato (incluyendo coordinación de ruta o revisión de cobro).\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nRealice su abono hoy mismo antes del cierre de jornada y envíe el comprobante para detener la remisión.`;
       }
       if (tipo === 'cubeta_7_8_fuerte') {
-        return `🏦 *${entidad}*\n*NOTIFICACIÓN URGENTE DE CIERRE DE EXPEDIENTE — ${nombre}*\n\nSu crédito acumula *${sem} semanas* sin regularización y el expediente ha sido escalado para *revisión de acciones de recuperación* previstas en su contrato.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Semanas:* ${sem}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nSi no se registra un abono o acuerdo formal hoy mismo, el caso avanzará según el procedimiento interno asignado. Envíe su comprobante legible por este chat para documentar su pago.`;
+        return `🏦 *${entidad}*\n*NOTIFICACIÓN URGENTE DE CIERRE DE EXPEDIENTE — ${nombre}*\n\nSu crédito ha sido escalado para *revisión de acciones de recuperación* previstas en su contrato.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nSi no se registra un abono o acuerdo formal hoy mismo, el caso avanzará según el procedimiento interno asignado. Envíe su comprobante legible por este chat para documentar su pago.`;
+      }
+      if (tipo === 'embargo_domiciliario_7sem') {
+        return `🏦 *${entidad}*\n*AVISO CRÍTICO DE EMBARGO DOMICILIARIO — ${nombre}*\n\nPor incumplimiento prolongado en su cuenta, se notifica diligencia de *embargo domiciliario* sobre artículos y bienes muebles ubicados en su domicilio (refrigeradora, estufa, lavadora, televisor, salas, camas, equipos electrónicos y demás artículos de valor susceptibles de traba).\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEvite la programación de visita y levantamiento de artículos realizando su pago hoy mismo y enviando su comprobante — *${entidad}*.`;
       }
       if (tipo === 'abono_realizado') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, gracias por su abono recibido.\n\n• *Semanas:* ${sem}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nPor favor comparta su comprobante legible por este chat para confirmar la aplicación de su pago — *${entidad}*.`;
+        return `🏦 *${entidad}*\nHola *${nombre}*, gracias por su abono recibido.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nPor favor comparta su comprobante legible por este chat para confirmar la aplicación de su pago — *${entidad}*.`;
       }
       if (tipo === 'cubeta_1_2') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, su cuenta inicia con atraso leve (*${sem} semanas*). Le invitamos a regularizarla hoy para evitar cargos adicionales o escalamiento.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante por este medio al realizar su pago — *${entidad}*.`;
+        return `🏦 *${entidad}*\nHola *${nombre}*, su cuenta inicia con atraso leve. Le invitamos a regularizarla hoy para evitar cargos adicionales o escalamiento.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante por este medio al realizar su pago — *${entidad}*.`;
       }
       if (tipo === 'cubeta_3_4') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento preventivo a su cuenta con *${sem} semanas* en atraso.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEs importante coordinar su abono hoy para evitar que el expediente pase a una etapa de remisión — *${entidad}*.`;
+        return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento preventivo a su cuenta pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEs importante coordinar su abono hoy para evitar que el expediente pase a una etapa de remisión — *${entidad}*.`;
       }
       if (tipo === 'cobro_atrasado') {
-        return `🏦 *${entidad}*\n*AVISO DE COBRO ATRASADO — ${nombre}*\n\nSu cuenta mantiene saldo pendiente de regularización con *${sem} semanas* de atraso.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nComuníquese hoy mismo o envíe su comprobante de pago para actualizar su estatus — *${entidad}*.`;
+        return `🏦 *${entidad}*\n*AVISO DE COBRO ATRASADO — ${nombre}*\n\nSu cuenta mantiene saldo pendiente de regularización.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nComuníquese hoy mismo o envíe su comprobante de pago para actualizar su estatus — *${entidad}*.`;
       }
       if (tipo === 'promesa_pago') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, queda pendiente la confirmación de su *promesa de pago* para el día de hoy.\n\n• *Semanas:* ${sem}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nIndíquenos la hora aproximada de pago y envíe el comprobante legible por este chat — *${entidad}*.`;
+        return `🏦 *${entidad}*\nHola *${nombre}*, queda pendiente la confirmación de su *promesa de pago* para el día de hoy.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nIndíquenos la hora aproximada de pago y envíe el comprobante legible por este chat — *${entidad}*.`;
       }
       return `🏦 *${entidad}*\nHola *${nombre}*, le compartimos el resumen de su cuenta: pago requerido hoy *${reqHoy}* · saldo total/financiado *${saldoFin}* — *${entidad}*.`;
     }
@@ -1118,7 +1124,7 @@
       document.getElementById('waMontoManual').value = Number(c.monto || 0);
 
       const sem = Number(c.semanas || 0);
-      const inicial = sem >= 7 ? 'cubeta_7_8_fuerte' : (sem >= 5 ? 'cubeta_5_6_fuerte' : 'promesa');
+      const inicial = sem >= 7 ? 'embargo_domiciliario_7sem' : (sem >= 5 ? 'cubeta_5_6_fuerte' : 'promesa');
       seleccionarPlantilla(inicial);
       document.getElementById('modalWA').classList.remove('hidden');
     }
@@ -1163,6 +1169,7 @@
         cubeta_3_4: 'btnTplCubeta34',
         cubeta_5_6_fuerte: 'btnTplCubeta56',
         cubeta_7_8_fuerte: 'btnTplCubeta78',
+        embargo_domiciliario_7sem: 'btnTplEmbargo7Sem',
         cobro_atrasado: 'btnTplCobroAtrasado',
         promesa_pago: 'btnTplPromesaPago'
       };
@@ -1175,6 +1182,7 @@
         cubeta_3_4: 'text-xs px-3 py-1.5 rounded-lg border bg-teal-600 text-white border-teal-500 font-semibold',
         cubeta_5_6_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-amber-500 text-slate-950 border-amber-400 font-semibold',
         cubeta_7_8_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-rose-600 text-white border-rose-500 font-semibold',
+        embargo_domiciliario_7sem: 'text-xs px-3 py-1.5 rounded-lg border bg-red-600 text-white border-red-400 font-semibold',
         cobro_atrasado: 'text-xs px-3 py-1.5 rounded-lg border bg-red-600 text-white border-red-500 font-semibold',
         promesa_pago: 'text-xs px-3 py-1.5 rounded-lg border bg-purple-600 text-white border-purple-500 font-semibold'
       };
@@ -1187,6 +1195,7 @@
         cubeta_3_4: 'text-xs px-3 py-1.5 rounded-lg border bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900',
         cubeta_5_6_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900',
         cubeta_7_8_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900',
+        embargo_domiciliario_7sem: 'text-xs px-3 py-1.5 rounded-lg border bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900',
         cobro_atrasado: 'text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-200 border-red-800 hover:bg-red-900',
         promesa_pago: 'text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900'
       };
