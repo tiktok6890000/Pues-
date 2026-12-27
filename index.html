@@ -24,21 +24,42 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <label class="text-xs text-slate-400 mr-1" for="fechaDia">Día:</label>
-        <input type="date" id="fechaDia"
-          class="bg-slate-800 border border-slate-700 text-white text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400" />
-        <button onclick="cambiarDia()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs px-3 py-2 rounded-lg transition">
-          Cargar día
-        </button>
+        <div class="flex items-center gap-1.5">
+          <label class="text-xs text-slate-400" for="fechaDia">Día:</label>
+          <input type="date" id="fechaDia"
+            class="bg-slate-800 border border-slate-700 text-white text-sm rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          <button onclick="cambiarDia()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs px-3 py-2 rounded-lg transition">
+            Cargar
+          </button>
+        </div>
+
         <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="importarExcel(event)" />
         <button type="button" onclick="document.getElementById('excelInput').click()"
           class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-3 py-2 rounded-lg transition">
           Cargar Excel
         </button>
-        <button onclick="exportarDiaExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-3 py-2 rounded-lg transition">
-          Exportar día
+
+        <button type="button" onclick="traerPendientesDiaAnterior()"
+          class="bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-700/70 text-indigo-200 text-xs font-medium px-3 py-2 rounded-lg transition"
+          title="Traer clientes pendientes del último día guardado">
+          Traer pendientes
         </button>
-        <button onclick="resetearDiaActual()" class="bg-rose-950/70 hover:bg-rose-900 border border-rose-800 text-rose-200 text-xs font-medium px-3 py-2 rounded-lg transition" title="Reiniciar el día actual con la base cargada">
+
+        <button onclick="exportarDiaExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-3 py-2 rounded-lg transition">
+          Exportar Excel
+        </button>
+
+        <button onclick="respaldarJSON()" class="bg-sky-950/80 hover:bg-sky-900 border border-sky-700/70 text-sky-200 text-xs font-medium px-3 py-2 rounded-lg transition" title="Descargar copia de seguridad personal de todos los días">
+          Respaldar JSON
+        </button>
+
+        <input type="file" id="jsonInput" accept=".json" class="hidden" onchange="restaurarJSON(event)" />
+        <button type="button" onclick="document.getElementById('jsonInput').click()"
+          class="bg-sky-950/50 hover:bg-sky-900 border border-sky-800/70 text-sky-200 text-xs font-medium px-3 py-2 rounded-lg transition" title="Restaurar copia de seguridad personal">
+          Restaurar JSON
+        </button>
+
+        <button onclick="resetearDiaActual()" class="bg-rose-950/70 hover:bg-rose-900 border border-rose-800 text-rose-200 text-xs font-medium px-3 py-2 rounded-lg transition" title="Reiniciar el día actual">
           Reiniciar día
         </button>
       </div>
@@ -63,14 +84,25 @@
       <div class="bg-slate-900 border border-amber-900/60 rounded-xl p-4">
         <p class="text-xs uppercase tracking-wider text-amber-400">Avance en Saldo Financiado</p>
         <p id="kpiPendienteFinanciado" class="text-2xl font-bold text-amber-300 tabular-nums mt-1">L 0.00</p>
-        <p id="kpiAvancePct" class="text-xs text-slate-400 mt-1">0% pendiente del saldo financiado</p>
+        <p id="kpiAvancePct" class="text-xs text-slate-400 mt-1">0% cobrado del saldo financiado</p>
+      </div>
+    </section>
+
+    <!-- Barra visual de progreso -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 space-y-2">
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-slate-400 font-medium">Progreso de recuperación del día</span>
+        <span id="barraProgresoTexto" class="text-emerald-400 font-bold tabular-nums">0.0%</span>
+      </div>
+      <div class="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-800">
+        <div id="barraProgresoFill" class="bg-gradient-to-r from-amber-400 to-emerald-400 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
       </div>
     </section>
 
     <!-- Días guardados en memoria -->
     <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-semibold text-slate-400">Días guardados en memoria:</span>
+        <span class="text-xs font-semibold text-slate-400">Días guardados:</span>
         <div id="listaDiasGuardados" class="flex flex-wrap gap-1.5"></div>
       </div>
       <span id="estadoGuardado" class="text-xs text-emerald-400">Guardado automático activo</span>
@@ -90,39 +122,59 @@
 
     <!-- VISTA 1: CLIENTES -->
     <div id="vistaClientes" class="space-y-4">
-      <!-- Buscador y filtros -->
+      <!-- Buscador, filtros y ordenamiento -->
       <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center gap-3">
-        <div class="flex-1 min-w-[220px]">
+        <div class="relative flex-1 min-w-[220px]">
           <input type="text" id="buscador" oninput="renderizar()"
-            placeholder="Buscar cliente por nombre o teléfono (incluye extras)..."
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            placeholder="Buscar cliente, teléfono o nota..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg pl-3.5 pr-9 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          <button type="button" id="btnLimpiarBuscador" onclick="limpiarBuscador()"
+            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-lg leading-none"
+            title="Limpiar búsqueda">&times;</button>
         </div>
+
         <select id="filtroEstatus" onchange="renderizar()"
           class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
           <option value="todos">Todos los estatus</option>
           <option value="pago">Solo Estatus Pago</option>
           <option value="pendiente">Pendientes</option>
+          <option value="wa_enviado">Con WA enviado hoy</option>
+          <option value="sin_wa">Sin WA enviado hoy</option>
         </select>
+
         <select id="filtroSemanas" onchange="renderizar()"
           class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
           <option value="todas">Todas las semanas</option>
         </select>
+
+        <select id="ordenarPor" onchange="renderizar()"
+          class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400">
+          <option value="pendientes_semanas">Pendientes y mayor atraso</option>
+          <option value="semanas_desc">Mayor atraso (Semanas)</option>
+          <option value="saldo_desc">Mayor saldo financiado</option>
+          <option value="monto_desc">Mayor pago req. hoy</option>
+          <option value="nombre_asc">Nombre (A–Z)</option>
+          <option value="original">Orden original</option>
+        </select>
       </section>
 
-      <!-- Barra de resumen visible arriba de la tabla -->
+      <!-- Barra de resumen visible arriba -->
       <div id="barraResumenFiltro" class="bg-emerald-950/40 border border-emerald-800/60 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm">
         <span id="textoResumenFiltro" class="text-emerald-200 font-medium">Mostrando 0 clientes</span>
         <span class="text-emerald-300 font-bold tabular-nums">Suma Saldo Financiado mostrado: <span id="sumaFiltradaFinanciado">L 0.00</span></span>
       </div>
 
-      <!-- Tabla de clientes -->
-      <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <!-- VISTA MÓVIL: Tarjetas (visible solo en pantallas < md) -->
+      <section id="listaTarjetasMovil" class="md:hidden space-y-3"></section>
+
+      <!-- VISTA ESCRITORIO: Tabla (visible en md+) -->
+      <section class="hidden md:block bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
               <tr class="bg-slate-950/80 border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
-                <th class="py-3 px-3">Cliente</th>
-                <th class="py-3 px-3">Teléfono</th>
+                <th class="py-3 px-3">Cliente / Nota</th>
+                <th class="py-3 px-3">Teléfono y gestión</th>
                 <th class="py-3 px-3 text-center">Sem.</th>
                 <th class="py-3 px-3 text-right">Pago req. hoy</th>
                 <th class="py-3 px-3 text-right">Saldo total/financiado</th>
@@ -138,7 +190,7 @@
                 <td id="footerSumaFinanciado" class="py-3 px-3 text-right text-emerald-400 tabular-nums text-base">
                   L 0.00
                 </td>
-                <td colspan="1"></td>
+                <td></td>
               </tr>
             </tfoot>
           </table>
@@ -188,54 +240,23 @@
         <div class="space-y-1.5">
           <span class="block text-xs text-slate-400">Elige una plantilla:</span>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" id="btnSinReg_atraso" onclick="seleccionarPlantillaSinRegistrar('atraso')"
-              class="text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold">
-              Atraso general
-            </button>
-            <button type="button" id="btnSinReg_compromiso" onclick="seleccionarPlantillaSinRegistrar('compromiso')"
-              class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
-              Compromiso de pago
-            </button>
-            <button type="button" id="btnSinReg_seguimiento" onclick="seleccionarPlantillaSinRegistrar('seguimiento')"
-              class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
-              Seguimiento de promesa
-            </button>
-            <button type="button" id="btnSinReg_embargo" onclick="seleccionarPlantillaSinRegistrar('embargo')"
-              class="text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900">
-              Aviso de embargo
-            </button>
-            <button type="button" id="btnSinReg_cancelacion" onclick="seleccionarPlantillaSinRegistrar('cancelacion')"
-              class="text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900">
-              Cancelación / liquidación
-            </button>
-            <button type="button" id="btnSinReg_abono" onclick="seleccionarPlantillaSinRegistrar('abono')"
-              class="text-xs px-3 py-1.5 rounded-lg border bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900">
-              Abono recibido
-            </button>
-            <button type="button" id="btnSinReg_recordatorio" onclick="seleccionarPlantillaSinRegistrar('recordatorio')"
-              class="text-xs px-3 py-1.5 rounded-lg border bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900">
-              Recordatorio amable
-            </button>
-            <button type="button" id="btnSinReg_vencimiento" onclick="seleccionarPlantillaSinRegistrar('vencimiento')"
-              class="text-xs px-3 py-1.5 rounded-lg border bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900">
-              Vencimiento hoy
-            </button>
-            <button type="button" id="btnSinReg_preaviso" onclick="seleccionarPlantillaSinRegistrar('preaviso')"
-              class="text-xs px-3 py-1.5 rounded-lg border bg-orange-950/70 text-orange-200 border-orange-800 hover:bg-orange-900">
-              Preaviso de cobro
-            </button>
-            <button type="button" id="btnSinReg_convenio" onclick="seleccionarPlantillaSinRegistrar('convenio')"
-              class="text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900">
-              Cierre de convenio
-            </button>
+            <button type="button" id="btnSinReg_atraso" onclick="seleccionarPlantillaSinRegistrar('atraso')" class="text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold">Atraso general</button>
+            <button type="button" id="btnSinReg_compromiso" onclick="seleccionarPlantillaSinRegistrar('compromiso')" class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">Compromiso de pago</button>
+            <button type="button" id="btnSinReg_seguimiento" onclick="seleccionarPlantillaSinRegistrar('seguimiento')" class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">Seguimiento de promesa</button>
+            <button type="button" id="btnSinReg_embargo" onclick="seleccionarPlantillaSinRegistrar('embargo')" class="text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900">Aviso de embargo</button>
+            <button type="button" id="btnSinReg_cancelacion" onclick="seleccionarPlantillaSinRegistrar('cancelacion')" class="text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900">Cancelación / liquidación</button>
+            <button type="button" id="btnSinReg_abono" onclick="seleccionarPlantillaSinRegistrar('abono')" class="text-xs px-3 py-1.5 rounded-lg border bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900">Abono recibido</button>
+            <button type="button" id="btnSinReg_recordatorio" onclick="seleccionarPlantillaSinRegistrar('recordatorio')" class="text-xs px-3 py-1.5 rounded-lg border bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900">Recordatorio amable</button>
+            <button type="button" id="btnSinReg_vencimiento" onclick="seleccionarPlantillaSinRegistrar('vencimiento')" class="text-xs px-3 py-1.5 rounded-lg border bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900">Vencimiento hoy</button>
+            <button type="button" id="btnSinReg_preaviso" onclick="seleccionarPlantillaSinRegistrar('preaviso')" class="text-xs px-3 py-1.5 rounded-lg border bg-orange-950/70 text-orange-200 border-orange-800 hover:bg-orange-900">Preaviso de cobro</button>
+            <button type="button" id="btnSinReg_convenio" onclick="seleccionarPlantillaSinRegistrar('convenio')" class="text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900">Cierre de convenio</button>
           </div>
         </div>
 
         <div>
           <div class="flex items-center justify-between gap-2 mb-1">
             <label class="text-xs text-slate-400" for="sinRegMensaje">Mensaje (editable antes de enviar)</label>
-            <button type="button" onclick="restaurarPlantillaSinRegistrar()"
-              class="text-[11px] text-amber-300 hover:text-amber-200 underline">
+            <button type="button" onclick="restaurarPlantillaSinRegistrar()" class="text-[11px] text-amber-300 hover:text-amber-200 underline">
               Restaurar predeterminado
             </button>
           </div>
@@ -249,16 +270,19 @@
               class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200">
               Copiar mensaje
             </button>
+            <a id="sinRegEnlaceTel" href="#" class="hidden px-3.5 py-2 rounded-xl bg-sky-900/70 hover:bg-sky-800 text-xs font-medium text-sky-200">
+              Llamar
+            </a>
             <span id="sinRegCopiado" class="text-xs text-emerald-400 hidden">Copiado</span>
           </div>
-          <a id="sinRegEnlaceWA" href="#" target="_blank" rel="noopener noreferrer" onclick="registrarEnvioSinRegistrar()"
+          <a id="sinRegEnlaceWA" href="#" target="_blank" rel="noopener noreferrer" onclick="return validarYRegistrarSinRegistrar(event)"
             class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5">
             Enviar por WhatsApp
           </a>
         </div>
       </section>
 
-      <!-- Historial rápido de números sin registrar -->
+      <!-- Historial rápido -->
       <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3 max-w-2xl">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-bold text-white">Enviados recientemente (sin registrar)</h3>
@@ -274,7 +298,7 @@
   </main>
 
   <!-- Modal Agregar / Gestionar Celulares -->
-  <div id="modalTel" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="modalTel" onclick="cerrarSiFondo(event, 'modalTel', cerrarModalTel)" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
       <div class="flex items-start justify-between gap-3">
         <div>
@@ -285,9 +309,12 @@
       </div>
 
       <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <span class="text-slate-400">Principal actual:</span>
-          <span id="telPrincipalActual" class="font-semibold text-white tabular-nums">-</span>
+          <div class="flex items-center gap-2">
+            <span id="telPrincipalActual" class="font-semibold text-white tabular-nums">-</span>
+            <a id="telPrincipalLlamar" href="#" class="hidden text-[11px] px-2 py-0.5 rounded bg-sky-600/20 text-sky-300 hover:bg-sky-600/30">Llamar</a>
+          </div>
         </div>
         <div id="telAnteriorBox" class="hidden flex items-center justify-between text-slate-400">
           <span>Anterior registrado:</span>
@@ -316,21 +343,46 @@
         </label>
 
         <div class="flex justify-end gap-2 pt-1">
-          <button type="button" onclick="cerrarModalTel()"
-            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">
-            Cerrar
-          </button>
-          <button type="submit"
-            class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs">
-            Guardar celular
-          </button>
+          <button type="button" onclick="cerrarModalTel()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Cerrar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs">Guardar celular</button>
         </div>
       </form>
     </div>
   </div>
 
+  <!-- Modal Nota / Promesa -->
+  <div id="modalNota" onclick="cerrarSiFondo(event, 'modalNota', cerrarModalNota)" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white">Nota / Promesa de pago</h2>
+          <p id="notaClienteInfo" class="text-xs text-amber-300 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="cerrarModalNota()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="ponerNotaRapida('Paga hoy en la tarde')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Paga hoy tarde</button>
+        <button type="button" onclick="ponerNotaRapida('No contestó llamada')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">No contestó</button>
+        <button type="button" onclick="ponerNotaRapida('Promesa para mañana')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Promesa mañana</button>
+        <button type="button" onclick="ponerNotaRapida('Número apagado / fuera')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">Apagado</button>
+      </div>
+
+      <textarea id="notaTextoInput" rows="3" placeholder="Ej: Dijo que deposita a las 4:00 PM..."
+        class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
+
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="guardarNotaCliente(true)" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 text-xs text-rose-200">Borrar nota</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="cerrarModalNota()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Cancelar</button>
+          <button type="button" onclick="guardarNotaCliente(false)" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs">Guardar nota</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Plantillas WhatsApp -->
-  <div id="modalWA" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="modalWA" onclick="cerrarSiFondo(event, 'modalWA', cerrarModalWA)" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-5 space-y-4 shadow-2xl">
       <div class="flex items-start justify-between gap-3">
         <div>
@@ -347,46 +399,16 @@
       </div>
 
       <div class="flex flex-wrap gap-1.5">
-        <button type="button" onclick="seleccionarPlantilla('promesa')" id="btnTplPromesa"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold">
-          Acuerdo / Pago hoy
-        </button>
-        <button type="button" onclick="seleccionarPlantilla('seguimiento')" id="btnTplSeguimiento"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">
-          Recordatorio
-        </button>
-        <button type="button" onclick="seleccionarPlantilla('abono_realizado')" id="btnTplAbonoRealizado"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900">
-          Abono realizado
-        </button>
-        <button type="button" onclick="seleccionarPlantilla('cubeta_1_2')" id="btnTplCubeta12"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900">
-          Cubetas 1-2 (inicio)
-        </button>
-        <button type="button" onclick="seleccionarPlantilla('cubeta_3_4')" id="btnTplCubeta34"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900">
-          Cubetas 3-4 (seguimiento)
-        </button>
-        <button type="button" onclick="seleccionarPlantilla('cubeta_5_6_fuerte')" id="btnTplCubeta56"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900">
-          Cubetas 5–6 (remisión)
-        </button>
-        <button type="button" onclick="seleccionarPlantilla('cubeta_7_8_fuerte')" id="btnTplCubeta78"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900">
-          Cubetas 7–8 (cierre)
-        </button>
-        <button type="button" onclick="seleccionarPlantilla('embargo_domiciliario_7sem')" id="btnTplEmbargo7Sem"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900">
-          Embargo domiciliario (7+ sem)
-        </button>
-        <button type="button" onclick="seleccionarPlantilla('cobro_atrasado')" id="btnTplCobroAtrasado"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-200 border-red-800 hover:bg-red-900">
-          Cobro atrasado
-        </button>
-        <button type="button" onclick="seleccionarPlantilla('promesa_pago')" id="btnTplPromesaPago"
-          class="text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900">
-          Promesa de pago
-        </button>
+        <button type="button" onclick="seleccionarPlantilla('promesa')" id="btnTplPromesa" class="text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold">Acuerdo / Pago hoy</button>
+        <button type="button" onclick="seleccionarPlantilla('seguimiento')" id="btnTplSeguimiento" class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700">Recordatorio</button>
+        <button type="button" onclick="seleccionarPlantilla('abono_realizado')" id="btnTplAbonoRealizado" class="text-xs px-3 py-1.5 rounded-lg border bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900">Abono realizado</button>
+        <button type="button" onclick="seleccionarPlantilla('cubeta_1_2')" id="btnTplCubeta12" class="text-xs px-3 py-1.5 rounded-lg border bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900">Cubetas 1-2 (inicio)</button>
+        <button type="button" onclick="seleccionarPlantilla('cubeta_3_4')" id="btnTplCubeta34" class="text-xs px-3 py-1.5 rounded-lg border bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900">Cubetas 3-4 (seguimiento)</button>
+        <button type="button" onclick="seleccionarPlantilla('cubeta_5_6_fuerte')" id="btnTplCubeta56" class="text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900">Cubetas 5–6 (remisión)</button>
+        <button type="button" onclick="seleccionarPlantilla('cubeta_7_8_fuerte')" id="btnTplCubeta78" class="text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900">Cubetas 7–8 (cierre)</button>
+        <button type="button" onclick="seleccionarPlantilla('embargo_domiciliario_7sem')" id="btnTplEmbargo7Sem" class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900">Embargo domiciliario (7+ sem)</button>
+        <button type="button" onclick="seleccionarPlantilla('cobro_atrasado')" id="btnTplCobroAtrasado" class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-200 border-red-800 hover:bg-red-900">Cobro atrasado</button>
+        <button type="button" onclick="seleccionarPlantilla('promesa_pago')" id="btnTplPromesaPago" class="text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900">Promesa de pago</button>
       </div>
 
       <!-- Monto manual antes de enviar -->
@@ -418,11 +440,8 @@
           <span id="waEstadoCopiado" class="text-xs text-emerald-400 hidden">Copiado</span>
         </div>
         <div class="flex gap-2">
-          <button type="button" onclick="cerrarModalWA()"
-            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">
-            Cancelar
-          </button>
-          <a id="waEnlaceEnviar" href="#" target="_blank" rel="noopener noreferrer"
+          <button type="button" onclick="cerrarModalWA()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Cancelar</button>
+          <a id="waEnlaceEnviar" href="#" target="_blank" rel="noopener noreferrer" onclick="return registrarYValidarWA(event)"
             class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5">
             Abrir WhatsApp
           </a>
@@ -439,20 +458,38 @@
     let clientesDia = [];
     let plantillaSinRegActual = 'atraso';
     let editandoSinRegManual = false;
+    let clienteTelId = null;
+    let clienteNotaId = null;
+    let clienteWA = null;
+    let plantillaActual = 'promesa';
+    let timerCopiado = null;
+
+    function escaparHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function cerrarSiFondo(e, modalId, cerrarFn) {
+      if (e.target && e.target.id === modalId) cerrarFn();
+    }
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        cerrarModalWA();
+        cerrarModalTel();
+        cerrarModalNota();
+      }
+    });
 
     function obtenerFechaHoyLocal() {
       const hoy = new Date();
-      const y = hoy.getFullYear();
-      const m = String(hoy.getMonth() + 1).padStart(2, '0');
-      const d = String(hoy.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
+      return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
     }
 
     function normalizarTelefonoHN(valor) {
       let digits = String(valor || '').replace(/\D/g, '');
-      if (digits.startsWith('504') && digits.length > 8) {
-        digits = digits.slice(3);
-      }
+      if (digits.startsWith('504') && digits.length > 8) digits = digits.slice(3);
       return digits;
     }
 
@@ -460,6 +497,19 @@
       const digits = normalizarTelefonoHN(valor);
       if (digits.length < 8) return '#';
       return `https://wa.me/504${digits}?text=${encodeURIComponent(texto || '')}`;
+    }
+
+    function badgeSemanas(semanas) {
+      const s = Number(semanas || 0);
+      if (s >= 5) return `<span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">${s}</span>`;
+      if (s >= 3) return `<span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">${s}</span>`;
+      if (s >= 1) return `<span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded-full text-xs font-bold bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">${s}</span>`;
+      return `<span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">${s}</span>`;
+    }
+
+    function limpiarBuscador() {
+      document.getElementById('buscador').value = '';
+      renderizar();
     }
 
     async function seleccionarContactoSinRegistrar() {
@@ -470,9 +520,7 @@
       try {
         const contactos = await navigator.contacts.select(['tel'], { multiple: false });
         if (contactos && contactos.length > 0) {
-          const tel = (contactos[0].tel && contactos[0].tel[0])
-            ? normalizarTelefonoHN(contactos[0].tel[0])
-            : '';
+          const tel = (contactos[0].tel && contactos[0].tel[0]) ? normalizarTelefonoHN(contactos[0].tel[0]) : '';
           if (tel) {
             document.getElementById('sinRegTelefono').value = tel;
             actualizarMensajeSinRegistrar();
@@ -487,22 +535,16 @@
       const esClientes = pestana === 'clientes';
       document.getElementById('vistaClientes').classList.toggle('hidden', !esClientes);
       document.getElementById('vistaSinRegistrar').classList.toggle('hidden', esClientes);
-
-      const tabC = document.getElementById('tabClientes');
-      const tabS = document.getElementById('tabSinRegistrar');
-      tabC.className = esClientes
+      document.getElementById('tabClientes').className = esClientes
         ? 'px-4 py-2 rounded-xl text-xs font-semibold border bg-amber-500 text-slate-950 border-amber-400 transition'
         : 'px-4 py-2 rounded-xl text-xs font-semibold border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 transition';
-      tabS.className = !esClientes
+      document.getElementById('tabSinRegistrar').className = !esClientes
         ? 'px-4 py-2 rounded-xl text-xs font-semibold border bg-amber-500 text-slate-950 border-amber-400 transition'
         : 'px-4 py-2 rounded-xl text-xs font-semibold border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 transition';
 
       if (!esClientes) {
-        if (!document.getElementById('sinRegMensaje').value.trim()) {
-          restaurarPlantillaSinRegistrar();
-        } else {
-          actualizarEnlaceSinRegistrar();
-        }
+        if (!document.getElementById('sinRegMensaje').value.trim()) restaurarPlantillaSinRegistrar();
+        else actualizarEnlaceSinRegistrar();
         renderHistorialSinRegistrar();
       }
     }
@@ -513,67 +555,46 @@
       const montoNum = parseNumero(montoRaw);
       const montoTxt = montoNum > 0 ? formatoLempiras(montoNum) : 'el monto pendiente';
 
-      if (tipo === 'compromiso') {
-        return `🏦 *${entidad}*\n${saludo}, registremos hoy su *compromiso de pago* por *${montoTxt}* para mantener su cuenta al día.\n\nEnvíe su comprobante legible por este chat al realizar el abono — *${entidad}*.`;
-      }
-      if (tipo === 'seguimiento') {
-        return `🏦 *${entidad}*\n${saludo}, damos seguimiento a su *promesa de cancelación / pago* acordada por *${montoTxt}*.\n\nConfirme hoy su comprobante o hora exacta de pago para evitar escalamiento — *${entidad}*.`;
-      }
-      if (tipo === 'embargo') {
-        return `🏦 *${entidad}*\n*AVISO DE ESCALAMIENTO / EMBARGO DOMICILIARIO — ${nombre || 'CLIENTE'}*\n\nSu cuenta registra atraso con la institución y monto requerido hoy de *${montoTxt}*. De no regularizarse, el caso pasará a diligencia de recuperación y embargo domiciliario sobre artículos y bienes muebles del domicilio (electrodomésticos, mobiliario, equipos u otros bienes susceptibles de traba conforme al contrato).\n\nComuníquese hoy mismo — *${entidad}*.`;
-      }
-      if (tipo === 'cancelacion') {
-        return `🏦 *${entidad}*\n${saludo}, le recordamos que su cuenta presenta atraso con la institución. El monto indicado para cancelar / regularizar hoy es *${montoTxt}*.\n\nSolicite confirmación de su pago por este medio — *${entidad}*.`;
-      }
-      if (tipo === 'abono') {
-        return `🏦 *${entidad}*\n${saludo}, agradecemos su abono por *${montoTxt}*.\n\nPor favor envíe su comprobante legible por este chat para confirmar la aplicación en su cuenta — *${entidad}*.`;
-      }
-      if (tipo === 'recordatorio') {
-        return `🏦 *${entidad}*\n${saludo}, le enviamos un recordatorio cordial sobre su cuota pendiente de *${montoTxt}*.\n\nSi ya realizó el pago, comparta el comprobante por este medio — *${entidad}*.`;
-      }
-      if (tipo === 'vencimiento') {
-        return `🏦 *${entidad}*\n${saludo}, hoy vence el monto requerido de *${montoTxt}* en su cuenta.\n\nConfirme su pago hoy para evitar atraso o cargos adicionales — *${entidad}*.`;
-      }
-      if (tipo === 'preaviso') {
-        return `🏦 *${entidad}*\n*PREAVISO DE COBRO — ${nombre || 'CLIENTE'}*\n\nSu cuenta presenta atraso pendiente por *${montoTxt}* y está próxima a revisión de ruta / gestión de recuperación.\n\nComuníquese hoy para coordinar su pago — *${entidad}*.`;
-      }
-      if (tipo === 'convenio') {
-        return `🏦 *${entidad}*\n${saludo}, le confirmamos los detalles de su *convenio / acuerdo de pago* por *${montoTxt}*.\n\nRecuerde enviar su comprobante por este chat al completar el pago — *${entidad}*.`;
-      }
+      if (tipo === 'compromiso') return `🏦 *${entidad}*\n${saludo}, registremos hoy su *compromiso de pago* por *${montoTxt}* para mantener su cuenta al día.\n\nEnvíe su comprobante legible por este chat al realizar el abono — *${entidad}*.`;
+      if (tipo === 'seguimiento') return `🏦 *${entidad}*\n${saludo}, damos seguimiento a su *promesa de cancelación / pago* acordada por *${montoTxt}*.\n\nConfirme hoy su comprobante o hora exacta de pago para evitar escalamiento — *${entidad}*.`;
+      if (tipo === 'embargo') return `🏦 *${entidad}*\n*AVISO DE ESCALAMIENTO / EMBARGO DOMICILIARIO — ${nombre || 'CLIENTE'}*\n\nSu cuenta registra atraso con la institución y monto requerido hoy de *${montoTxt}*. De no regularizarse, el caso pasará a diligencia de recuperación y embargo domiciliario sobre artículos y bienes muebles del domicilio (electrodomésticos, mobiliario, equipos u otros bienes susceptibles de traba conforme al contrato).\n\nComuníquese hoy mismo — *${entidad}*.`;
+      if (tipo === 'cancelacion') return `🏦 *${entidad}*\n${saludo}, le recordamos que su cuenta presenta atraso con la institución. El monto indicado para cancelar / regularizar hoy es *${montoTxt}*.\n\nSolicite confirmación de su pago por este medio — *${entidad}*.`;
+      if (tipo === 'abono') return `🏦 *${entidad}*\n${saludo}, agradecemos su abono por *${montoTxt}*.\n\nPor favor envíe su comprobante legible por este chat para confirmar la aplicación en su cuenta — *${entidad}*.`;
+      if (tipo === 'recordatorio') return `🏦 *${entidad}*\n${saludo}, le enviamos un recordatorio cordial sobre su cuota pendiente de *${montoTxt}*.\n\nSi ya realizó el pago, comparta el comprobante por este medio — *${entidad}*.`;
+      if (tipo === 'vencimiento') return `🏦 *${entidad}*\n${saludo}, hoy vence el monto requerido de *${montoTxt}* en su cuenta.\n\nConfirme su pago hoy para evitar atraso o cargos adicionales — *${entidad}*.`;
+      if (tipo === 'preaviso') return `🏦 *${entidad}*\n*PREAVISO DE COBRO — ${nombre || 'CLIENTE'}*\n\nSu cuenta presenta atraso pendiente por *${montoTxt}* y está próxima a revisión de ruta / gestión de recuperación.\n\nComuníquese hoy para coordinar su pago — *${entidad}*.`;
+      if (tipo === 'convenio') return `🏦 *${entidad}*\n${saludo}, le confirmamos los detalles de su *convenio / acuerdo de pago* por *${montoTxt}*.\n\nRecuerde enviar su comprobante por este chat al completar el pago — *${entidad}*.`;
       return `🏦 *${entidad}*\n${saludo}, le recordamos que su cuenta presenta atraso con la institución. Monto a pagar hoy: *${montoTxt}*. Por favor comuníquese hoy para coordinar su pago — *${entidad}*.`;
     }
 
     function estilosBotonesSinRegistrar(tipo) {
-      const estilosActivo = {
-        atraso: 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold',
-        compromiso: 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold',
-        seguimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold',
-        embargo: 'text-xs px-3 py-1.5 rounded-lg border bg-rose-600 text-white border-rose-500 font-semibold',
-        cancelacion: 'text-xs px-3 py-1.5 rounded-lg border bg-amber-500 text-slate-950 border-amber-400 font-semibold',
-        abono: 'text-xs px-3 py-1.5 rounded-lg border bg-blue-600 text-white border-blue-500 font-semibold',
-        recordatorio: 'text-xs px-3 py-1.5 rounded-lg border bg-teal-600 text-white border-teal-500 font-semibold',
-        vencimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-yellow-500 text-slate-950 border-yellow-400 font-semibold',
-        preaviso: 'text-xs px-3 py-1.5 rounded-lg border bg-orange-600 text-white border-orange-500 font-semibold',
-        convenio: 'text-xs px-3 py-1.5 rounded-lg border bg-purple-600 text-white border-purple-500 font-semibold'
+      const activos = {
+        atraso: 'bg-emerald-600 text-white border-emerald-500 font-semibold',
+        compromiso: 'bg-emerald-600 text-white border-emerald-500 font-semibold',
+        seguimiento: 'bg-emerald-600 text-white border-emerald-500 font-semibold',
+        embargo: 'bg-rose-600 text-white border-rose-500 font-semibold',
+        cancelacion: 'bg-amber-500 text-slate-950 border-amber-400 font-semibold',
+        abono: 'bg-blue-600 text-white border-blue-500 font-semibold',
+        recordatorio: 'bg-teal-600 text-white border-teal-500 font-semibold',
+        vencimiento: 'bg-yellow-500 text-slate-950 border-yellow-400 font-semibold',
+        preaviso: 'bg-orange-600 text-white border-orange-500 font-semibold',
+        convenio: 'bg-purple-600 text-white border-purple-500 font-semibold'
       };
-
-      const estilosInactivo = {
-        atraso: 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
-        compromiso: 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
-        seguimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
-        embargo: 'text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900',
-        cancelacion: 'text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900',
-        abono: 'text-xs px-3 py-1.5 rounded-lg border bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900',
-        recordatorio: 'text-xs px-3 py-1.5 rounded-lg border bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900',
-        vencimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900',
-        preaviso: 'text-xs px-3 py-1.5 rounded-lg border bg-orange-950/70 text-orange-200 border-orange-800 hover:bg-orange-900',
-        convenio: 'text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900'
+      const inactivos = {
+        atraso: 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
+        compromiso: 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
+        seguimiento: 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
+        embargo: 'bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900',
+        cancelacion: 'bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900',
+        abono: 'bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900',
+        recordatorio: 'bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900',
+        vencimiento: 'bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900',
+        preaviso: 'bg-orange-950/70 text-orange-200 border-orange-800 hover:bg-orange-900',
+        convenio: 'bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900'
       };
-
-      Object.keys(estilosActivo).forEach(t => {
+      Object.keys(activos).forEach(t => {
         const el = document.getElementById('btnSinReg_' + t);
-        if (!el) return;
-        el.className = t === tipo ? estilosActivo[t] : estilosInactivo[t];
+        if (el) el.className = 'text-xs px-3 py-1.5 rounded-lg border ' + (t === tipo ? activos[t] : inactivos[t]);
       });
     }
 
@@ -595,9 +616,7 @@
       const area = document.getElementById('sinRegMensaje');
       const nombre = document.getElementById('sinRegNombre').value.trim();
       const monto = document.getElementById('sinRegMonto').value;
-      if (!editandoSinRegManual) {
-        area.value = construirMensajeSinRegistrar(nombre, monto, plantillaSinRegActual);
-      }
+      if (!editandoSinRegManual) area.value = construirMensajeSinRegistrar(nombre, monto, plantillaSinRegActual);
       actualizarEnlaceSinRegistrar();
     }
 
@@ -605,8 +624,31 @@
       const area = document.getElementById('sinRegMensaje');
       if (document.activeElement === area) editandoSinRegManual = true;
       const telClean = normalizarTelefonoHN(document.getElementById('sinRegTelefono').value);
-      const link = document.getElementById('sinRegEnlaceWA');
-      link.href = armarWaUrlHN(telClean, area.value || '');
+      document.getElementById('sinRegEnlaceWA').href = armarWaUrlHN(telClean, area.value || '');
+      const telLink = document.getElementById('sinRegEnlaceTel');
+      if (telClean.length >= 8) {
+        telLink.href = `tel:+504${telClean}`;
+        telLink.classList.remove('hidden');
+      } else {
+        telLink.classList.add('hidden');
+      }
+    }
+
+    function validarYRegistrarSinRegistrar(e) {
+      const telClean = normalizarTelefonoHN(document.getElementById('sinRegTelefono').value);
+      if (telClean.length < 8) {
+        e.preventDefault();
+        alert('Ingresa un número de teléfono válido de al menos 8 dígitos.');
+        return false;
+      }
+      const nombre = document.getElementById('sinRegNombre').value.trim() || 'Sin nombre';
+      const monto = parseNumero(document.getElementById('sinRegMonto').value);
+      const hora = new Date().toLocaleTimeString('es-HN', { hour: '2-digit', minute: '2-digit' });
+      const hist = obtenerHistorialSinRegistrar().filter(x => x.telefono !== telClean);
+      hist.unshift({ nombre, telefono: telClean, monto, tipo: plantillaSinRegActual, hora });
+      localStorage.setItem(SIN_REG_STORAGE_KEY, JSON.stringify(hist.slice(0, 25)));
+      renderHistorialSinRegistrar();
+      return true;
     }
 
     function copiarMensajeSinRegistrar() {
@@ -616,9 +658,8 @@
         el.classList.remove('hidden');
         setTimeout(() => el.classList.add('hidden'), 1800);
       };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(mostrar).catch(mostrar);
-      } else {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(mostrar).catch(mostrar);
+      else {
         const area = document.getElementById('sinRegMensaje');
         area.select();
         document.execCommand('copy');
@@ -635,23 +676,13 @@
       }
     }
 
-    function registrarEnvioSinRegistrar() {
-      const telClean = normalizarTelefonoHN(document.getElementById('sinRegTelefono').value);
-      if (telClean.length < 8) return;
-      const nombre = document.getElementById('sinRegNombre').value.trim() || 'Sin nombre';
-      const monto = parseNumero(document.getElementById('sinRegMonto').value);
-      const hora = new Date().toLocaleTimeString('es-HN', { hour: '2-digit', minute: '2-digit' });
-      const hist = obtenerHistorialSinRegistrar().filter(x => x.telefono !== telClean);
-      hist.unshift({ nombre, telefono: telClean, monto, tipo: plantillaSinRegActual, hora });
-      localStorage.setItem(SIN_REG_STORAGE_KEY, JSON.stringify(hist.slice(0, 25)));
-      renderHistorialSinRegistrar();
-    }
-
-    function cargarDesdeHistorialSinRegistrar(nombre, telefono, monto, tipo) {
-      document.getElementById('sinRegNombre').value = nombre === 'Sin nombre' ? '' : nombre;
-      document.getElementById('sinRegTelefono').value = normalizarTelefonoHN(telefono);
-      document.getElementById('sinRegMonto').value = monto > 0 ? monto : '';
-      plantillaSinRegActual = tipo || 'atraso';
+    function cargarDesdeHistorialIdx(idx) {
+      const item = obtenerHistorialSinRegistrar()[idx];
+      if (!item) return;
+      document.getElementById('sinRegNombre').value = item.nombre === 'Sin nombre' ? '' : item.nombre;
+      document.getElementById('sinRegTelefono').value = normalizarTelefonoHN(item.telefono);
+      document.getElementById('sinRegMonto').value = item.monto > 0 ? item.monto : '';
+      plantillaSinRegActual = item.tipo || 'atraso';
       editandoSinRegManual = false;
       estilosBotonesSinRegistrar(plantillaSinRegActual);
       actualizarMensajeSinRegistrar();
@@ -669,15 +700,15 @@
         cont.innerHTML = '<p class="text-slate-500">Aún no hay envíos registrados en esta pestaña.</p>';
         return;
       }
-      cont.innerHTML = hist.map(item => `
+      cont.innerHTML = hist.map((item, idx) => `
         <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2">
           <div>
-            <span class="text-white font-medium">${item.nombre}</span>
-            <span class="text-emerald-300 tabular-nums ml-2">+504 ${item.telefono}</span>
+            <span class="text-white font-medium">${escaparHTML(item.nombre)}</span>
+            <span class="text-emerald-300 tabular-nums ml-2">+504 ${escaparHTML(item.telefono)}</span>
             ${item.monto > 0 ? `<span class="text-amber-300 tabular-nums ml-2">${formatoLempiras(item.monto)}</span>` : ''}
-            <span class="text-slate-500 ml-2">${item.hora}</span>
+            <span class="text-slate-500 ml-2">${escaparHTML(item.hora)}</span>
           </div>
-          <button type="button" onclick="cargarDesdeHistorialSinRegistrar('${item.nombre.replace(/'/g, '')}', '${item.telefono}', ${Number(item.monto || 0)}, '${item.tipo || 'atraso'}')"
+          <button type="button" onclick="cargarDesdeHistorialIdx(${idx})"
             class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs">
             Usar
           </button>
@@ -699,9 +730,13 @@
     function normalizarCliente(c) {
       return {
         ...c,
+        nombre: String(c.nombre || '').trim(),
         telefono: normalizarTelefonoHN(c.telefono),
         telefono_anterior: c.telefono_anterior ? normalizarTelefonoHN(c.telefono_anterior) : '',
-        telefonos_extra: Array.isArray(c.telefonos_extra) ? c.telefonos_extra : []
+        telefonos_extra: Array.isArray(c.telefonos_extra) ? c.telefonos_extra : [],
+        nota: String(c.nota || '').trim(),
+        wa_enviado_hora: c.wa_enviado_hora || null,
+        estatus: c.estatus === 'pago' ? 'pago' : 'pendiente'
       };
     }
 
@@ -710,11 +745,15 @@
     }
 
     function clonarBase() {
-      return BASE_CLIENTES.map(c => normalizarCliente({
-        ...c,
-        estatus: 'pendiente',
-        fecha_pago: null
-      }));
+      return BASE_CLIENTES.map(c => normalizarCliente({ ...c, estatus: 'pendiente', fecha_pago: null }));
+    }
+
+    function obtenerFechasGuardadas() {
+      return Object.keys(localStorage)
+        .filter(k => k.startsWith(STORAGE_PREFIX))
+        .map(k => k.replace(STORAGE_PREFIX, ''))
+        .sort()
+        .reverse();
     }
 
     function cargarDia(fecha) {
@@ -739,8 +778,7 @@
       const fecha = document.getElementById('fechaDia').value;
       if (!fecha) return;
       localStorage.setItem(claveDia(fecha), JSON.stringify(clientesDia));
-      const el = document.getElementById('estadoGuardado');
-      el.textContent = 'Guardado en memoria (' + fecha + ')';
+      document.getElementById('estadoGuardado').textContent = 'Guardado (' + fecha + ')';
       renderDiasGuardados();
     }
 
@@ -750,22 +788,51 @@
       cargarDia(fecha);
     }
 
+    function traerPendientesDiaAnterior() {
+      const fechaActual = document.getElementById('fechaDia').value;
+      const otrasFechas = obtenerFechasGuardadas().filter(d => d !== fechaActual);
+      if (!otrasFechas.length) {
+        alert('No hay otro día guardado en memoria para traer pendientes.');
+        return;
+      }
+      const prevFecha = otrasFechas.find(d => d < fechaActual) || otrasFechas[0];
+      let prevClientes = [];
+      try {
+        prevClientes = JSON.parse(localStorage.getItem(claveDia(prevFecha)) || '[]');
+      } catch {
+        prevClientes = [];
+      }
+      const pendientes = prevClientes.filter(c => c.estatus !== 'pago');
+      if (!pendientes.length) {
+        alert(`No quedaron clientes pendientes en el día ${prevFecha}.`);
+        return;
+      }
+      if (!confirm(`¿Traer ${pendientes.length} cliente(s) pendientes del día ${prevFecha} a hoy (${fechaActual})? Se reemplazarán los datos actuales de ${fechaActual}.`)) return;
+
+      clientesDia = pendientes.map((c, idx) => normalizarCliente({
+        ...c,
+        id: idx + 1,
+        estatus: 'pendiente',
+        fecha_pago: null,
+        wa_enviado_hora: null
+      }));
+      guardarDia();
+      poblarFiltroSemanas();
+      renderizar();
+      document.getElementById('estadoGuardado').textContent = `Traídos ${clientesDia.length} pendientes de ${prevFecha}`;
+    }
+
     function resetearDiaActual() {
       const fecha = document.getElementById('fechaDia').value;
-      if (!confirm('¿Reiniciar el estatus de todos los clientes del día ' + fecha + '?')) return;
-      clientesDia = clonarBase();
+      if (!confirm('¿Reiniciar el estatus y marcas de WA del día ' + fecha + '?')) return;
+      clientesDia = clientesDia.map(c => ({ ...c, estatus: 'pendiente', fecha_pago: null, wa_enviado_hora: null }));
       guardarDia();
       renderizar();
     }
 
     function renderDiasGuardados() {
       const fechaActual = document.getElementById('fechaDia').value;
-      const keys = Object.keys(localStorage)
-        .filter(k => k.startsWith(STORAGE_PREFIX))
-        .map(k => k.replace(STORAGE_PREFIX, ''))
-        .sort()
-        .reverse();
-
+      const keys = obtenerFechasGuardadas();
       const cont = document.getElementById('listaDiasGuardados');
       cont.innerHTML = keys.map(d => {
         const active = d === fechaActual;
@@ -781,7 +848,7 @@
     function poblarFiltroSemanas() {
       const sel = document.getElementById('filtroSemanas');
       const actual = sel.value;
-      const sems = [...new Set(clientesDia.map(c => c.semanas))].sort((a,b) => a - b);
+      const sems = [...new Set(clientesDia.map(c => c.semanas))].sort((a, b) => a - b);
       sel.innerHTML = '<option value="todas">Todas las semanas</option>' +
         sems.map(s => `<option value="${s}">Sem ${s}</option>`).join('');
       if ([...sel.options].some(o => o.value === actual)) sel.value = actual;
@@ -814,6 +881,9 @@
       document.getElementById('kpiCountPagados').textContent = pagados.length + ' clientes en estatus Pago';
       document.getElementById('kpiPendienteFinanciado').textContent = formatoLempiras(pendienteFin);
       document.getElementById('kpiAvancePct').textContent = pct.toFixed(1) + '% cobrado del saldo financiado';
+
+      document.getElementById('barraProgresoTexto').textContent = pct.toFixed(1) + '%';
+      document.getElementById('barraProgresoFill').style.width = pct.toFixed(1) + '%';
     }
 
     function obtenerTodosTelefonos(c) {
@@ -834,16 +904,37 @@
 
     function renderizar() {
       actualizarKPIs();
-      const q = document.getElementById('buscador').value.trim().toLowerCase();
+      const qRaw = document.getElementById('buscador').value;
+      const q = qRaw.trim().toLowerCase();
+      document.getElementById('btnLimpiarBuscador').classList.toggle('hidden', !qRaw);
+
       const est = document.getElementById('filtroEstatus').value;
       const sem = document.getElementById('filtroSemanas').value;
+      const ord = document.getElementById('ordenarPor').value;
 
-      const filtrados = clientesDia.filter(c => {
+      let filtrados = clientesDia.filter(c => {
         const tels = obtenerTodosTelefonos(c).map(t => t.numero).join(' ');
-        const matchQ = !q || c.nombre.toLowerCase().includes(q) || tels.includes(q);
-        const matchEst = est === 'todos' || c.estatus === est;
+        const nota = (c.nota || '').toLowerCase();
+        const matchQ = !q || c.nombre.toLowerCase().includes(q) || tels.includes(q) || nota.includes(q);
         const matchSem = sem === 'todas' || String(c.semanas) === sem;
+        let matchEst = true;
+        if (est === 'pago') matchEst = c.estatus === 'pago';
+        else if (est === 'pendiente') matchEst = c.estatus !== 'pago';
+        else if (est === 'wa_enviado') matchEst = !!c.wa_enviado_hora;
+        else if (est === 'sin_wa') matchEst = !c.wa_enviado_hora;
         return matchQ && matchEst && matchSem;
+      });
+
+      filtrados.sort((a, b) => {
+        if (ord === 'pendientes_semanas') {
+          if (a.estatus !== b.estatus) return a.estatus === 'pago' ? 1 : -1;
+          return parseNumero(b.semanas) - parseNumero(a.semanas);
+        }
+        if (ord === 'semanas_desc') return parseNumero(b.semanas) - parseNumero(a.semanas);
+        if (ord === 'saldo_desc') return parseNumero(b.saldo_financiado) - parseNumero(a.saldo_financiado);
+        if (ord === 'monto_desc') return parseNumero(b.monto) - parseNumero(a.monto);
+        if (ord === 'nombre_asc') return a.nombre.localeCompare(b.nombre, 'es');
+        return a.id - b.id;
       });
 
       const sumaFiltrada = filtrados.reduce((acc, c) => acc + parseNumero(c.saldo_financiado), 0);
@@ -853,34 +944,46 @@
       document.getElementById('footerSumaFinanciado').textContent = formatoLempiras(sumaFiltrada);
 
       const tbody = document.getElementById('tablaClientes');
+      const cardsCont = document.getElementById('listaTarjetasMovil');
+
       if (filtrados.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">No se encontraron clientes con ese filtro.</td></tr>';
+        cardsCont.innerHTML = '<div class="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center text-sm text-slate-400">No se encontraron clientes con ese filtro.</div>';
         return;
       }
 
+      // Render Tabla Escritorio
       tbody.innerHTML = filtrados.map(c => {
         const esPago = c.estatus === 'pago';
         const badge = esPago
-          ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Pago</span>'
-          : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">Pendiente</span>';
-
+          ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Pago</span>'
+          : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">Pendiente</span>';
+        const waBadge = c.wa_enviado_hora
+          ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-700/60 text-[10px]">WA ${escaparHTML(c.wa_enviado_hora)}</span>`
+          : '';
         const telClean = normalizarTelefonoHN(c.telefono);
         const extrasCount = (c.telefonos_extra || []).length;
         const tieneAlgo = obtenerTodosTelefonos(c).length > 0;
 
         return `
           <tr class="${esPago ? 'bg-emerald-950/25' : 'hover:bg-slate-800/40'} transition">
-            <td class="py-2.5 px-3 font-medium text-white">${c.nombre}</td>
+            <td class="py-2.5 px-3">
+              <div class="font-medium text-white">${escaparHTML(c.nombre)}</div>
+              ${c.nota ? `<div class="text-xs text-amber-300/90 mt-0.5">📝 ${escaparHTML(c.nota)}</div>` : ''}
+            </td>
             <td class="py-2.5 px-3 text-slate-300 tabular-nums whitespace-nowrap">
-              <div class="inline-flex items-center gap-1.5">
+              <div class="inline-flex flex-wrap items-center gap-1.5">
                 <span>${telClean || '-'}</span>
                 ${extrasCount > 0 ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">+${extrasCount}</span>` : ''}
+                ${telClean.length >= 8 ? `<a href="tel:+504${telClean}" title="Llamar" class="inline-flex items-center justify-center bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/30 text-[11px] font-semibold px-1.5 py-0.5 rounded-md transition">Tel</a>` : ''}
                 <button type="button" onclick="abrirModalTel(${c.id})" title="Agregar celular nuevo / historial" class="inline-flex items-center justify-center bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-semibold px-1.5 py-0.5 rounded-md transition">Tel+</button>
                 ${tieneAlgo ? `<button type="button" onclick="abrirModalWA(${c.id})" title="Enviar por WhatsApp" class="inline-flex items-center justify-center bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-semibold px-2 py-0.5 rounded-md transition">WA</button>` : ''}
+                <button type="button" onclick="abrirModalNota(${c.id})" title="Agregar nota o promesa" class="inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-medium px-1.5 py-0.5 rounded-md transition">Nota</button>
                 ${badge}
+                ${waBadge}
               </div>
             </td>
-            <td class="py-2.5 px-3 text-center text-slate-300">${c.semanas}</td>
+            <td class="py-2.5 px-3 text-center">${badgeSemanas(c.semanas)}</td>
             <td class="py-2.5 px-3 text-right text-slate-200 tabular-nums">${formatoLempiras(c.monto)}</td>
             <td class="py-2.5 px-3 text-right text-amber-300 font-semibold tabular-nums">${formatoLempiras(c.saldo_financiado)}</td>
             <td class="py-2.5 px-3 text-center whitespace-nowrap">
@@ -891,10 +994,96 @@
           </tr>
         `;
       }).join('');
+
+      // Render Tarjetas Móvil
+      cardsCont.innerHTML = filtrados.map(c => {
+        const esPago = c.estatus === 'pago';
+        const telClean = normalizarTelefonoHN(c.telefono);
+        const extrasCount = (c.telefonos_extra || []).length;
+        const tieneAlgo = obtenerTodosTelefonos(c).length > 0;
+
+        return `
+          <div class="rounded-2xl border p-4 space-y-3 ${esPago ? 'bg-emerald-950/25 border-emerald-800/60' : 'bg-slate-900 border-slate-800'}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-white text-sm leading-snug">${escaparHTML(c.nombre)}</h3>
+                <p class="text-xs text-slate-400 tabular-nums mt-0.5">
+                  ${telClean ? `+504 ${telClean}` : 'Sin teléfono'}
+                  ${extrasCount > 0 ? `<span class="ml-1 text-amber-300">(+${extrasCount} extra)</span>` : ''}
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${badgeSemanas(c.semanas)}
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${esPago ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-300 border border-slate-700'}">
+                  ${esPago ? 'Pago' : 'Pend.'}
+                </span>
+              </div>
+            </div>
+
+            ${c.nota ? `<div class="text-xs text-amber-200 bg-amber-950/40 border border-amber-800/40 rounded-lg px-2.5 py-1.5">📝 ${escaparHTML(c.nota)}</div>` : ''}
+            ${c.wa_enviado_hora ? `<div class="text-[11px] text-emerald-300">✓ WhatsApp abierto a las ${escaparHTML(c.wa_enviado_hora)}</div>` : ''}
+
+            <div class="grid grid-cols-2 gap-2 text-xs bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80">
+              <div>
+                <span class="text-slate-400 block">Pago req. hoy</span>
+                <span class="text-slate-100 font-semibold tabular-nums">${formatoLempiras(c.monto)}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-slate-400 block">Saldo financiado</span>
+                <span class="text-amber-300 font-bold tabular-nums">${formatoLempiras(c.saldo_financiado)}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5">
+              ${telClean.length >= 8
+                ? `<a href="tel:+504${telClean}" class="py-2 rounded-xl bg-sky-900/60 text-sky-200 text-xs font-semibold text-center border border-sky-700/50">Llamar</a>`
+                : `<span class="py-2 rounded-xl bg-slate-800/50 text-slate-500 text-xs text-center">Sin tel</span>`}
+              ${tieneAlgo
+                ? `<button type="button" onclick="abrirModalWA(${c.id})" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">WA</button>`
+                : `<span class="py-2 rounded-xl bg-slate-800/50 text-slate-500 text-xs text-center">No WA</span>`}
+              <button type="button" onclick="abrirModalTel(${c.id})" class="py-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-semibold">Tel+</button>
+              <button type="button" onclick="abrirModalNota(${c.id})" class="py-2 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold">Nota</button>
+            </div>
+
+            <button type="button" onclick="marcarPago(${c.id})"
+              class="w-full py-2.5 rounded-xl text-xs font-bold transition ${esPago ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}">
+              ${esPago ? 'Quitar estatus Pago' : 'Marcar como Pago'}
+            </button>
+          </div>
+        `;
+      }).join('');
     }
 
-    let clienteTelId = null;
+    // Modal Nota
+    function abrirModalNota(id) {
+      const c = clientesDia.find(x => x.id === id);
+      if (!c) return;
+      clienteNotaId = id;
+      document.getElementById('notaClienteInfo').textContent = c.nombre;
+      document.getElementById('notaTextoInput').value = c.nota || '';
+      document.getElementById('modalNota').classList.remove('hidden');
+      document.getElementById('notaTextoInput').focus();
+    }
 
+    function ponerNotaRapida(texto) {
+      document.getElementById('notaTextoInput').value = texto;
+    }
+
+    function guardarNotaCliente(borrar) {
+      const c = clientesDia.find(x => x.id === clienteNotaId);
+      if (!c) return;
+      c.nota = borrar ? '' : document.getElementById('notaTextoInput').value.trim();
+      guardarDia();
+      renderizar();
+      cerrarModalNota();
+    }
+
+    function cerrarModalNota() {
+      clienteNotaId = null;
+      document.getElementById('modalNota').classList.add('hidden');
+    }
+
+    // Modal Teléfonos
     function abrirModalTel(id) {
       const c = clientesDia.find(x => x.id === id);
       if (!c) return;
@@ -902,6 +1091,14 @@
 
       document.getElementById('telClienteInfo').textContent = c.nombre;
       document.getElementById('telPrincipalActual').textContent = c.telefono ? `+504 ${c.telefono}` : 'Sin número';
+
+      const btnLlamar = document.getElementById('telPrincipalLlamar');
+      if (c.telefono && c.telefono.length >= 8) {
+        btnLlamar.href = `tel:+504${c.telefono}`;
+        btnLlamar.classList.remove('hidden');
+      } else {
+        btnLlamar.classList.add('hidden');
+      }
 
       const antBox = document.getElementById('telAnteriorBox');
       if (c.telefono_anterior) {
@@ -919,10 +1116,11 @@
         listaEl.innerHTML = extras.map((t, idx) => `
           <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5">
             <div>
-              <span class="text-white font-semibold tabular-nums">+504 ${t.numero}</span>
-              ${t.nota ? `<span class="text-slate-400 ml-1.5">(${t.nota})</span>` : ''}
+              <span class="text-white font-semibold tabular-nums">+504 ${escaparHTML(t.numero)}</span>
+              ${t.nota ? `<span class="text-slate-400 ml-1.5">(${escaparHTML(t.nota)})</span>` : ''}
             </div>
             <div class="flex items-center gap-1.5">
+              <a href="tel:+504${escaparHTML(t.numero)}" class="text-[11px] px-2 py-0.5 rounded bg-sky-600/20 text-sky-300 hover:bg-sky-600/30">Llamar</a>
               <button type="button" onclick="promoverTelefonoExtra(${idx})" class="text-[11px] px-2 py-0.5 rounded bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30">Principal</button>
               <button type="button" onclick="eliminarTelefonoExtra(${idx})" class="text-[11px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 hover:bg-rose-900">&times;</button>
             </div>
@@ -957,18 +1155,17 @@
       }
 
       c.telefonos_extra = Array.isArray(c.telefonos_extra) ? c.telefonos_extra : [];
-
       if (hacerPrincipal) {
         if (c.telefono && c.telefono !== nuevo) {
           c.telefono_anterior = c.telefono;
           if (!c.telefonos_extra.some(t => t.numero === c.telefono)) {
-            c.telefonos_extra.unshift({ numero: c.telefono, nota: 'Anterior', fecha: new Date().toISOString().slice(0, 10) });
+            c.telefonos_extra.unshift({ numero: c.telefono, nota: 'Anterior', fecha: obtenerFechaHoyLocal() });
           }
         }
         c.telefono = nuevo;
       } else {
         if (nuevo !== c.telefono && !c.telefonos_extra.some(t => t.numero === nuevo)) {
-          c.telefonos_extra.push({ numero: nuevo, nota: nota || 'Respaldo', fecha: new Date().toISOString().slice(0, 10) });
+          c.telefonos_extra.push({ numero: nuevo, nota: nota || 'Respaldo', fecha: obtenerFechaHoyLocal() });
         }
       }
 
@@ -982,16 +1179,14 @@
       if (!c || !c.telefonos_extra[idx]) return;
       const elegido = c.telefonos_extra[idx].numero;
       const anterior = c.telefono;
-
       c.telefonos_extra.splice(idx, 1);
       if (anterior && anterior !== elegido) {
         c.telefono_anterior = anterior;
         if (!c.telefonos_extra.some(t => t.numero === anterior)) {
-          c.telefonos_extra.unshift({ numero: anterior, nota: 'Anterior', fecha: new Date().toISOString().slice(0, 10) });
+          c.telefonos_extra.unshift({ numero: anterior, nota: 'Anterior', fecha: obtenerFechaHoyLocal() });
         }
       }
       c.telefono = elegido;
-
       guardarDia();
       renderizar();
       abrirModalTel(c.id);
@@ -1004,6 +1199,21 @@
       guardarDia();
       renderizar();
       abrirModalTel(c.id);
+    }
+
+    // Importación Excel flexible con fusión de teléfonos y notas existentes
+    function normalizarClave(k) {
+      return String(k || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function obtenerCampo(row, posibles) {
+      const map = {};
+      Object.keys(row).forEach(k => { map[normalizarClave(k)] = row[k]; });
+      for (const p of posibles) {
+        const val = map[normalizarClave(p)];
+        if (val !== undefined && val !== '') return val;
+      }
+      return '';
     }
 
     function importarExcel(e) {
@@ -1024,23 +1234,37 @@
             return;
           }
 
+          // Índice previo para no perder teléfonos extra ni notas
+          const prevPorNombre = {};
+          clientesDia.forEach(c => {
+            if (c.nombre) prevPorNombre[normalizarClave(c.nombre)] = c;
+          });
+
           const mapeados = rows
-            .map((r, i) => normalizarCliente({
-              id: i + 1,
-              nombre: String(r['Nombre'] ?? '').trim(),
-              telefono: normalizarTelefonoHN(r['Telefono'] ?? ''),
-              telefono_anterior: normalizarTelefonoHN(r['Telefono anterior'] ?? ''),
-              telefonos_extra: [],
-              semanas: parseNumero(r['Semanas'] ?? 0),
-              monto: parseNumero(r['Monto'] ?? 0),
-              saldo_financiado: parseNumero(r['Saldo total/financiado'] ?? 0),
-              estatus: String(r['Estatus'] ?? '').toLowerCase() === 'pago' ? 'pago' : 'pendiente',
-              fecha_pago: null
-            }))
+            .map((r, i) => {
+              const nombre = String(obtenerCampo(r, ['Nombre', 'Cliente', 'Nombre cliente'])).trim();
+              const prev = prevPorNombre[normalizarClave(nombre)];
+              const telExcel = normalizarTelefonoHN(obtenerCampo(r, ['Telefono', 'Celular', 'Tel', 'Numero']));
+              const telAntExcel = normalizarTelefonoHN(obtenerCampo(r, ['Telefono anterior', 'Tel anterior']));
+              return normalizarCliente({
+                id: i + 1,
+                nombre,
+                telefono: telExcel || (prev ? prev.telefono : ''),
+                telefono_anterior: telAntExcel || (prev ? prev.telefono_anterior : ''),
+                telefonos_extra: prev ? prev.telefonos_extra : [],
+                nota: String(obtenerCampo(r, ['Nota', 'Observacion', 'Promesa']) || (prev ? prev.nota : '')),
+                wa_enviado_hora: prev ? prev.wa_enviado_hora : null,
+                semanas: parseNumero(obtenerCampo(r, ['Semanas', 'Sem', 'Atraso'])),
+                monto: parseNumero(obtenerCampo(r, ['Monto', 'Pago requerido hasta hoy', 'Pago req', 'Cuota'])),
+                saldo_financiado: parseNumero(obtenerCampo(r, ['Saldo total/financiado', 'Saldo financiado', 'Saldo total', 'Financiado', 'Saldo'])),
+                estatus: String(obtenerCampo(r, ['Estatus', 'Estado'])).toLowerCase() === 'pago' ? 'pago' : 'pendiente',
+                fecha_pago: null
+              });
+            })
             .filter(c => c.nombre || c.telefono);
 
           if (!mapeados.length) {
-            alert('No se encontraron clientes válidos en las columnas Nombre / Telefono.');
+            alert('No se encontraron clientes válidos. Verifica que existan columnas como Nombre / Telefono.');
             e.target.value = '';
             return;
           }
@@ -1049,9 +1273,7 @@
           guardarDia();
           poblarFiltroSemanas();
           renderizar();
-
-          const estado = document.getElementById('estadoGuardado');
-          if (estado) estado.textContent = `Importados ${clientesDia.length} clientes desde ${file.name}`;
+          document.getElementById('estadoGuardado').textContent = `Importados ${clientesDia.length} clientes desde ${file.name}`;
         } catch (err) {
           console.error(err);
           alert('No se pudo leer el archivo Excel.');
@@ -1072,7 +1294,9 @@
         Semanas: c.semanas,
         'Pago requerido hasta hoy': c.monto,
         'Saldo total/financiado': c.saldo_financiado,
-        Estatus: c.estatus === 'pago' ? 'Pago' : 'Pendiente'
+        Estatus: c.estatus === 'pago' ? 'Pago' : 'Pendiente',
+        Nota: c.nota || '',
+        'WA enviado': c.wa_enviado_hora || ''
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
@@ -1080,12 +1304,72 @@
       XLSX.writeFile(wb, `cobranza_${fecha}.xlsx`);
     }
 
-    let clienteWA = null;
-    let plantillaActual = 'promesa';
-    let timerCopiado = null;
+    // Respaldo y restauración personal JSON
+    function respaldarJSON() {
+      const respaldo = {
+        app: 'cobranza_azteca_david_monje',
+        fecha_respaldo: new Date().toISOString(),
+        dias: {},
+        sin_registrar: obtenerHistorialSinRegistrar()
+      };
+      obtenerFechasGuardadas().forEach(f => {
+        try {
+          respaldo.dias[f] = JSON.parse(localStorage.getItem(claveDia(f)) || '[]');
+        } catch {
+          respaldo.dias[f] = [];
+        }
+      });
+      const blob = new Blob([JSON.stringify(respaldo, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo_cobranza_${obtenerFechaHoyLocal()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      document.getElementById('estadoGuardado').textContent = 'Respaldo JSON descargado';
+    }
 
+    function restaurarJSON(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          const data = JSON.parse(evt.target.result);
+          if (!data || typeof data.dias !== 'object') {
+            alert('El archivo seleccionado no es un respaldo JSON válido de esta aplicación.');
+            return;
+          }
+          const cantDias = Object.keys(data.dias).length;
+          if (!confirm(`¿Restaurar ${cantDias} día(s) desde este respaldo? Se actualizarán los días que coincidan en fecha.`)) return;
+
+          Object.entries(data.dias).forEach(([fecha, lista]) => {
+            if (Array.isArray(lista)) {
+              localStorage.setItem(claveDia(fecha), JSON.stringify(lista));
+            }
+          });
+          if (Array.isArray(data.sin_registrar)) {
+            localStorage.setItem(SIN_REG_STORAGE_KEY, JSON.stringify(data.sin_registrar));
+          }
+          const fechaActual = document.getElementById('fechaDia').value;
+          cargarDia(fechaActual);
+          renderHistorialSinRegistrar();
+          document.getElementById('estadoGuardado').textContent = `Respaldo restaurado (${cantDias} días)`;
+        } catch (err) {
+          console.error(err);
+          alert('No se pudo leer el archivo JSON.');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // WhatsApp Modal
     function generarReferenciaInterna(cliente, fechaDia) {
-      const fecha = String(fechaDia || '').replace(/\D/g, '').slice(-6) || '261222';
+      const fecha = String(fechaDia || '').replace(/\D/g, '').slice(-6) || '261227';
       const id = String(cliente?.id ?? 0).padStart(2, '0');
       const sem = String(cliente?.semanas ?? 0).padStart(2, '0');
       const rnd = Math.floor(1000 + Math.random() * 9000);
@@ -1100,36 +1384,16 @@
       const fechaDia = document.getElementById('fechaDia')?.value || '';
       const refInterna = generarReferenciaInterna(c, fechaDia);
 
-      if (tipo === 'promesa') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, confirmemos hoy el acuerdo para mantener su cuenta al día.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante legible por este chat para registrar su pago — *${entidad}*.`;
-      }
-      if (tipo === 'seguimiento') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento a su crédito pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nConfirme hoy su abono o fecha exacta de pago — *${entidad}*.`;
-      }
-      if (tipo === 'cubeta_5_6_fuerte') {
-        return `🏦 *${entidad}*\n*PREAVISO FORMAL DE REMISIÓN — ${nombre}*\n\nSu cuenta se encuentra en el intervalo previo a *remisión formal de expediente* para evaluación de acciones de recuperación previstas en su contrato (incluyendo coordinación de ruta o revisión de cobro).\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nRealice su abono hoy mismo antes del cierre de jornada y envíe el comprobante para detener la remisión.`;
-      }
-      if (tipo === 'cubeta_7_8_fuerte') {
-        return `🏦 *${entidad}*\n*NOTIFICACIÓN URGENTE DE CIERRE DE EXPEDIENTE — ${nombre}*\n\nSu crédito ha sido escalado para *revisión de acciones de recuperación* previstas en su contrato.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nSi no se registra un abono o acuerdo formal hoy mismo, el caso avanzará según el procedimiento interno asignado. Envíe su comprobante legible por este chat para documentar su pago.`;
-      }
-      if (tipo === 'embargo_domiciliario_7sem') {
-        return `🏦 *${entidad}*\n*AVISO CRÍTICO DE EMBARGO DOMICILIARIO — ${nombre}*\n\nPor incumplimiento prolongado en su cuenta, se notifica diligencia de *embargo domiciliario* sobre artículos y bienes muebles ubicados en su domicilio (refrigeradora, estufa, lavadora, televisor, salas, camas, equipos electrónicos y demás artículos de valor susceptibles de traba).\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEvite la programación de visita y levantamiento de artículos realizando su pago hoy mismo y enviando su comprobante — *${entidad}*.`;
-      }
-      if (tipo === 'abono_realizado') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, gracias por su abono recibido.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nPor favor comparta su comprobante legible por este chat para confirmar la aplicación de su pago — *${entidad}*.`;
-      }
-      if (tipo === 'cubeta_1_2') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, su cuenta inicia con atraso leve. Le invitamos a regularizarla hoy para evitar cargos adicionales o escalamiento.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante por este medio al realizar su pago — *${entidad}*.`;
-      }
-      if (tipo === 'cubeta_3_4') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento preventivo a su cuenta pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEs importante coordinar su abono hoy para evitar que el expediente pase a una etapa de remisión — *${entidad}*.`;
-      }
-      if (tipo === 'cobro_atrasado') {
-        return `🏦 *${entidad}*\n*AVISO DE COBRO ATRASADO — ${nombre}*\n\nSu cuenta mantiene saldo pendiente de regularización.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nComuníquese hoy mismo o envíe su comprobante de pago para actualizar su estatus — *${entidad}*.`;
-      }
-      if (tipo === 'promesa_pago') {
-        return `🏦 *${entidad}*\nHola *${nombre}*, queda pendiente la confirmación de su *promesa de pago* para el día de hoy.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nIndíquenos la hora aproximada de pago y envíe el comprobante legible por este chat — *${entidad}*.`;
-      }
+      if (tipo === 'promesa') return `🏦 *${entidad}*\nHola *${nombre}*, confirmemos hoy el acuerdo para mantener su cuenta al día.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante legible por este chat para registrar su pago — *${entidad}*.`;
+      if (tipo === 'seguimiento') return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento a su crédito pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nConfirme hoy su abono o fecha exacta de pago — *${entidad}*.`;
+      if (tipo === 'cubeta_5_6_fuerte') return `🏦 *${entidad}*\n*PREAVISO FORMAL DE REMISIÓN — ${nombre}*\n\nSu cuenta se encuentra en el intervalo previo a *remisión formal de expediente* para evaluación de acciones de recuperación previstas en su contrato (incluyendo coordinación de ruta o revisión de cobro).\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nRealice su abono hoy mismo antes del cierre de jornada y envíe el comprobante para detener la remisión.`;
+      if (tipo === 'cubeta_7_8_fuerte') return `🏦 *${entidad}*\n*NOTIFICACIÓN URGENTE DE CIERRE DE EXPEDIENTE — ${nombre}*\n\nSu crédito ha sido escalado para *revisión de acciones de recuperación* previstas en su contrato.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nSi no se registra un abono o acuerdo formal hoy mismo, el caso avanzará según el procedimiento interno asignado. Envíe su comprobante legible por este chat para documentar su pago.`;
+      if (tipo === 'embargo_domiciliario_7sem') return `🏦 *${entidad}*\n*AVISO CRÍTICO DE EMBARGO DOMICILIARIO — ${nombre}*\n\nPor incumplimiento prolongado en su cuenta, se notifica diligencia de *embargo domiciliario* sobre artículos y bienes muebles ubicados en su domicilio (refrigeradora, estufa, lavadora, televisor, salas, camas, equipos electrónicos y demás artículos de valor susceptibles de traba).\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEvite la programación de visita y levantamiento de artículos realizando su pago hoy mismo y enviando su comprobante — *${entidad}*.`;
+      if (tipo === 'abono_realizado') return `🏦 *${entidad}*\nHola *${nombre}*, gracias por su abono recibido.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nPor favor comparta su comprobante legible por este chat para confirmar la aplicación de su pago — *${entidad}*.`;
+      if (tipo === 'cubeta_1_2') return `🏦 *${entidad}*\nHola *${nombre}*, su cuenta inicia con atraso leve. Le invitamos a regularizarla hoy para evitar cargos adicionales o escalamiento.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante por este medio al realizar su pago — *${entidad}*.`;
+      if (tipo === 'cubeta_3_4') return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento preventivo a su cuenta pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEs importante coordinar su abono hoy para evitar que el expediente pase a una etapa de remisión — *${entidad}*.`;
+      if (tipo === 'cobro_atrasado') return `🏦 *${entidad}*\n*AVISO DE COBRO ATRASADO — ${nombre}*\n\nSu cuenta mantiene saldo pendiente de regularización.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nComuníquese hoy mismo o envíe su comprobante de pago para actualizar su estatus — *${entidad}*.`;
+      if (tipo === 'promesa_pago') return `🏦 *${entidad}*\nHola *${nombre}*, queda pendiente la confirmación de su *promesa de pago* para el día de hoy.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nIndíquenos la hora aproximada de pago y envíe el comprobante legible por este chat — *${entidad}*.`;
       return `🏦 *${entidad}*\nHola *${nombre}*, le compartimos el resumen de su cuenta: pago requerido hoy *${reqHoy}* · saldo total/financiado *${saldoFin}* — *${entidad}*.`;
     }
 
@@ -1142,7 +1406,7 @@
       const sel = document.getElementById('waNumeroSelect');
 
       if (tels.length > 1) {
-        sel.innerHTML = tels.map(t => `<option value="${t.numero}">+504 ${t.numero} (${t.label})</option>`).join('');
+        sel.innerHTML = tels.map(t => `<option value="${t.numero}">+504 ${t.numero} (${escaparHTML(t.label)})</option>`).join('');
         selBox.classList.remove('hidden');
       } else {
         sel.innerHTML = tels[0] ? `<option value="${tels[0].numero}">+504 ${tels[0].numero}</option>` : '';
@@ -1172,11 +1436,8 @@
       const area = document.getElementById('waTextoMensaje');
       let txt = area.value || construirPlantilla({ ...clienteWA, monto: montoNum }, plantillaActual);
 
-      if (/L\s*[0-9,]+(?:\.[0-9]{1,2})?/.test(txt)) {
-        txt = txt.replace(/L\s*[0-9,]+(?:\.[0-9]{1,2})?/, montoTxt);
-      } else {
-        txt = construirPlantilla({ ...clienteWA, monto: montoNum }, plantillaActual);
-      }
+      if (/L\s*[0-9,]+(?:\.[0-9]{1,2})?/.test(txt)) txt = txt.replace(/L\s*[0-9,]+(?:\.[0-9]{1,2})?/, montoTxt);
+      else txt = construirPlantilla({ ...clienteWA, monto: montoNum }, plantillaActual);
 
       area.value = txt;
       actualizarEnlaceWA();
@@ -1191,58 +1452,45 @@
       if (!clienteWA) return;
       plantillaActual = tipo;
       const mapBtns = {
-        promesa: 'btnTplPromesa',
-        seguimiento: 'btnTplSeguimiento',
-        abono_realizado: 'btnTplAbonoRealizado',
-        cubeta_1_2: 'btnTplCubeta12',
-        cubeta_3_4: 'btnTplCubeta34',
-        cubeta_5_6_fuerte: 'btnTplCubeta56',
-        cubeta_7_8_fuerte: 'btnTplCubeta78',
-        embargo_domiciliario_7sem: 'btnTplEmbargo7Sem',
-        cobro_atrasado: 'btnTplCobroAtrasado',
-        promesa_pago: 'btnTplPromesaPago'
+        promesa: 'btnTplPromesa', seguimiento: 'btnTplSeguimiento', abono_realizado: 'btnTplAbonoRealizado',
+        cubeta_1_2: 'btnTplCubeta12', cubeta_3_4: 'btnTplCubeta34', cubeta_5_6_fuerte: 'btnTplCubeta56',
+        cubeta_7_8_fuerte: 'btnTplCubeta78', embargo_domiciliario_7sem: 'btnTplEmbargo7Sem',
+        cobro_atrasado: 'btnTplCobroAtrasado', promesa_pago: 'btnTplPromesaPago'
       };
-
       const estilosActivo = {
-        promesa: 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold',
-        seguimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-emerald-600 text-white border-emerald-500 font-semibold',
-        abono_realizado: 'text-xs px-3 py-1.5 rounded-lg border bg-blue-600 text-white border-blue-500 font-semibold',
-        cubeta_1_2: 'text-xs px-3 py-1.5 rounded-lg border bg-yellow-500 text-slate-950 border-yellow-400 font-semibold',
-        cubeta_3_4: 'text-xs px-3 py-1.5 rounded-lg border bg-teal-600 text-white border-teal-500 font-semibold',
-        cubeta_5_6_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-amber-500 text-slate-950 border-amber-400 font-semibold',
-        cubeta_7_8_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-rose-600 text-white border-rose-500 font-semibold',
-        embargo_domiciliario_7sem: 'text-xs px-3 py-1.5 rounded-lg border bg-red-600 text-white border-red-400 font-semibold',
-        cobro_atrasado: 'text-xs px-3 py-1.5 rounded-lg border bg-red-600 text-white border-red-500 font-semibold',
-        promesa_pago: 'text-xs px-3 py-1.5 rounded-lg border bg-purple-600 text-white border-purple-500 font-semibold'
+        promesa: 'bg-emerald-600 text-white border-emerald-500 font-semibold',
+        seguimiento: 'bg-emerald-600 text-white border-emerald-500 font-semibold',
+        abono_realizado: 'bg-blue-600 text-white border-blue-500 font-semibold',
+        cubeta_1_2: 'bg-yellow-500 text-slate-950 border-yellow-400 font-semibold',
+        cubeta_3_4: 'bg-teal-600 text-white border-teal-500 font-semibold',
+        cubeta_5_6_fuerte: 'bg-amber-500 text-slate-950 border-amber-400 font-semibold',
+        cubeta_7_8_fuerte: 'bg-rose-600 text-white border-rose-500 font-semibold',
+        embargo_domiciliario_7sem: 'bg-red-600 text-white border-red-400 font-semibold',
+        cobro_atrasado: 'bg-red-600 text-white border-red-500 font-semibold',
+        promesa_pago: 'bg-purple-600 text-white border-purple-500 font-semibold'
       };
-
       const estilosInactivo = {
-        promesa: 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
-        seguimiento: 'text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
-        abono_realizado: 'text-xs px-3 py-1.5 rounded-lg border bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900',
-        cubeta_1_2: 'text-xs px-3 py-1.5 rounded-lg border bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900',
-        cubeta_3_4: 'text-xs px-3 py-1.5 rounded-lg border bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900',
-        cubeta_5_6_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900',
-        cubeta_7_8_fuerte: 'text-xs px-3 py-1.5 rounded-lg border bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900',
-        embargo_domiciliario_7sem: 'text-xs px-3 py-1.5 rounded-lg border bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900',
-        cobro_atrasado: 'text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-200 border-red-800 hover:bg-red-900',
-        promesa_pago: 'text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900'
+        promesa: 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
+        seguimiento: 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
+        abono_realizado: 'bg-blue-950/70 text-blue-200 border-blue-800 hover:bg-blue-900',
+        cubeta_1_2: 'bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900',
+        cubeta_3_4: 'bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900',
+        cubeta_5_6_fuerte: 'bg-amber-950/70 text-amber-200 border-amber-800 hover:bg-amber-900',
+        cubeta_7_8_fuerte: 'bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900',
+        embargo_domiciliario_7sem: 'bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900',
+        cobro_atrasado: 'bg-red-950/80 text-red-200 border-red-800 hover:bg-red-900',
+        promesa_pago: 'bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900'
       };
 
       Object.entries(mapBtns).forEach(([k, btnId]) => {
         const el = document.getElementById(btnId);
-        if (!el) return;
-        el.className = k === tipo ? estilosActivo[k] : estilosInactivo[k];
+        if (el) el.className = 'text-xs px-3 py-1.5 rounded-lg border ' + (k === tipo ? estilosActivo[k] : estilosInactivo[k]);
       });
 
       const montoInput = document.getElementById('waMontoManual')?.value;
-      const montoEfectivo = (montoInput !== '' && montoInput !== undefined)
-        ? parseNumero(montoInput)
-        : clienteWA.monto;
-
-      const txt = construirPlantilla({ ...clienteWA, monto: montoEfectivo }, tipo);
+      const montoEfectivo = (montoInput !== '' && montoInput !== undefined) ? parseNumero(montoInput) : clienteWA.monto;
       const area = document.getElementById('waTextoMensaje');
-      area.value = txt;
+      area.value = construirPlantilla({ ...clienteWA, monto: montoEfectivo }, tipo);
       actualizarEnlaceWA();
       area.oninput = actualizarEnlaceWA;
     }
@@ -1252,8 +1500,22 @@
       const selVal = document.getElementById('waNumeroSelect')?.value;
       const telClean = normalizarTelefonoHN(selVal || clienteWA.telefono || '');
       const texto = document.getElementById('waTextoMensaje').value || '';
-      const a = document.getElementById('waEnlaceEnviar');
-      a.href = armarWaUrlHN(telClean, texto);
+      document.getElementById('waEnlaceEnviar').href = armarWaUrlHN(telClean, texto);
+    }
+
+    function registrarYValidarWA(e) {
+      if (!clienteWA) return false;
+      const selVal = document.getElementById('waNumeroSelect')?.value;
+      const telClean = normalizarTelefonoHN(selVal || clienteWA.telefono || '');
+      if (telClean.length < 8) {
+        e.preventDefault();
+        alert('Este cliente no tiene un número válido de 8 dígitos.');
+        return false;
+      }
+      clienteWA.wa_enviado_hora = new Date().toLocaleTimeString('es-HN', { hour: '2-digit', minute: '2-digit' });
+      guardarDia();
+      renderizar();
+      return true;
     }
 
     function mostrarAvisoCopiado() {
@@ -1266,9 +1528,8 @@
 
     function copiarMensajeWA() {
       const txt = document.getElementById('waTextoMensaje').value || '';
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt).then(mostrarAvisoCopiado).catch(() => mostrarAvisoCopiado());
-      } else {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(mostrarAvisoCopiado).catch(mostrarAvisoCopiado);
+      else {
         const area = document.getElementById('waTextoMensaje');
         area.select();
         document.execCommand('copy');
@@ -1277,9 +1538,8 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      const inputFecha = document.getElementById('fechaDia');
       const fecha = obtenerFechaHoyLocal();
-      inputFecha.value = fecha;
+      document.getElementById('fechaDia').value = fecha;
       cargarDia(fecha);
       restaurarPlantillaSinRegistrar();
       renderHistorialSinRegistrar();
