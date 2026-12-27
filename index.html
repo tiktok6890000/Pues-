@@ -25,7 +25,7 @@
 
       <div class="flex flex-wrap items-center gap-2">
         <label class="text-xs text-slate-400 mr-1" for="fechaDia">Día:</label>
-        <input type="date" id="fechaDia" value="2026-12-22"
+        <input type="date" id="fechaDia"
           class="bg-slate-800 border border-slate-700 text-white text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400" />
         <button onclick="cambiarDia()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs px-3 py-2 rounded-lg transition">
           Cargar día
@@ -440,6 +440,14 @@
     let plantillaSinRegActual = 'atraso';
     let editandoSinRegManual = false;
 
+    function obtenerFechaHoyLocal() {
+      const hoy = new Date();
+      const y = hoy.getFullYear();
+      const m = String(hoy.getMonth() + 1).padStart(2, '0');
+      const d = String(hoy.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
     function normalizarTelefonoHN(valor) {
       let digits = String(valor || '').replace(/\D/g, '');
       if (digits.startsWith('504') && digits.length > 8) {
@@ -729,6 +737,7 @@
 
     function guardarDia() {
       const fecha = document.getElementById('fechaDia').value;
+      if (!fecha) return;
       localStorage.setItem(claveDia(fecha), JSON.stringify(clientesDia));
       const el = document.getElementById('estadoGuardado');
       el.textContent = 'Guardado en memoria (' + fecha + ')';
@@ -1020,12 +1029,12 @@
               id: i + 1,
               nombre: String(r['Nombre'] ?? '').trim(),
               telefono: normalizarTelefonoHN(r['Telefono'] ?? ''),
-              telefono_anterior: '',
+              telefono_anterior: normalizarTelefonoHN(r['Telefono anterior'] ?? ''),
               telefonos_extra: [],
               semanas: parseNumero(r['Semanas'] ?? 0),
               monto: parseNumero(r['Monto'] ?? 0),
               saldo_financiado: parseNumero(r['Saldo total/financiado'] ?? 0),
-              estatus: 'pendiente',
+              estatus: String(r['Estatus'] ?? '').toLowerCase() === 'pago' ? 'pago' : 'pendiente',
               fecha_pago: null
             }))
             .filter(c => c.nombre || c.telefono);
@@ -1268,7 +1277,9 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      const fecha = document.getElementById('fechaDia').value;
+      const inputFecha = document.getElementById('fechaDia');
+      const fecha = obtenerFechaHoyLocal();
+      inputFecha.value = fecha;
       cargarDia(fecha);
       restaurarPlantillaSinRegistrar();
       renderHistorialSinRegistrar();
