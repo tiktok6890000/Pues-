@@ -210,7 +210,7 @@
           <div>
             <label class="block text-xs text-slate-400 mb-1" for="sinRegNombre">Nombre y apellido</label>
             <input type="text" id="sinRegNombre" oninput="actualizarMensajeSinRegistrar()"
-              placeholder="Ej: Carlos López"
+              placeholder="Ej: Kenia"
               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-400" />
           </div>
           <div>
@@ -464,6 +464,13 @@
     let plantillaActual = 'promesa';
     let timerCopiado = null;
 
+    function obtenerSaludo() {
+      const hora = new Date().getHours();
+      if (hora >= 5 && hora < 12) return 'Hola, buenos días';
+      if (hora >= 12 && hora < 19) return 'Hola, buenas tardes';
+      return 'Hola, buenas noches';
+    }
+
     function escaparHTML(str) {
       return String(str || '').replace(/[&<>"']/g, s => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -551,20 +558,22 @@
 
     function construirMensajeSinRegistrar(nombre, montoRaw, tipo) {
       const entidad = 'Banco Azteca de Honduras';
-      const saludo = nombre ? `Hola *${nombre}*` : 'Hola';
+      const nombreLimpio = String(nombre || '').trim();
+      const saludo = `${obtenerSaludo()}, *${nombreLimpio}*`;
       const montoNum = parseNumero(montoRaw);
       const montoTxt = montoNum > 0 ? formatoLempiras(montoNum) : 'el monto pendiente';
 
-      if (tipo === 'compromiso') return `🏦 *${entidad}*\n${saludo}, registremos hoy su *compromiso de pago* por *${montoTxt}* para mantener su cuenta al día.\n\nEnvíe su comprobante legible por este chat al realizar el abono — *${entidad}*.`;
-      if (tipo === 'seguimiento') return `🏦 *${entidad}*\n${saludo}, damos seguimiento a su *promesa de cancelación / pago* acordada por *${montoTxt}*.\n\nConfirme hoy su comprobante o hora exacta de pago para evitar escalamiento — *${entidad}*.`;
+      if (tipo === 'compromiso') return `${saludo}. Le saludamos de parte de *${entidad}* para registrar hoy su *compromiso de pago* por *${montoTxt}* y mantener su cuenta al día.\n\nAgradecemos enviar su comprobante legible por este medio al realizar el abono. Muchas gracias.`;
+      if (tipo === 'seguimiento') return `${saludo}. Le contactamos de parte de *${entidad}* para dar seguimiento a su *promesa de cancelación* acordada por *${montoTxt}*.\n\nLe agradecemos confirmar hoy su comprobante o hora exacta de pago.`;
+      // Plantilla de embargo sin registrar: INTACTA sin modificar
       if (tipo === 'embargo') return `🏦 *${entidad}*\n*AVISO DE ESCALAMIENTO / EMBARGO DOMICILIARIO — ${nombre || 'CLIENTE'}*\n\nSu cuenta registra atraso con la institución y monto requerido hoy de *${montoTxt}*. De no regularizarse, el caso pasará a diligencia de recuperación y embargo domiciliario sobre artículos y bienes muebles del domicilio (electrodomésticos, mobiliario, equipos u otros bienes susceptibles de traba conforme al contrato).\n\nComuníquese hoy mismo — *${entidad}*.`;
-      if (tipo === 'cancelacion') return `🏦 *${entidad}*\n${saludo}, le recordamos que su cuenta presenta atraso con la institución. El monto indicado para cancelar / regularizar hoy es *${montoTxt}*.\n\nSolicite confirmación de su pago por este medio — *${entidad}*.`;
-      if (tipo === 'abono') return `🏦 *${entidad}*\n${saludo}, agradecemos su abono por *${montoTxt}*.\n\nPor favor envíe su comprobante legible por este chat para confirmar la aplicación en su cuenta — *${entidad}*.`;
-      if (tipo === 'recordatorio') return `🏦 *${entidad}*\n${saludo}, le enviamos un recordatorio cordial sobre su cuota pendiente de *${montoTxt}*.\n\nSi ya realizó el pago, comparta el comprobante por este medio — *${entidad}*.`;
-      if (tipo === 'vencimiento') return `🏦 *${entidad}*\n${saludo}, hoy vence el monto requerido de *${montoTxt}* en su cuenta.\n\nConfirme su pago hoy para evitar atraso o cargos adicionales — *${entidad}*.`;
-      if (tipo === 'preaviso') return `🏦 *${entidad}*\n*PREAVISO DE COBRO — ${nombre || 'CLIENTE'}*\n\nSu cuenta presenta atraso pendiente por *${montoTxt}* y está próxima a revisión de ruta / gestión de recuperación.\n\nComuníquese hoy para coordinar su pago — *${entidad}*.`;
-      if (tipo === 'convenio') return `🏦 *${entidad}*\n${saludo}, le confirmamos los detalles de su *convenio / acuerdo de pago* por *${montoTxt}*.\n\nRecuerde enviar su comprobante por este chat al completar el pago — *${entidad}*.`;
-      return `🏦 *${entidad}*\n${saludo}, le recordamos que su cuenta presenta atraso con la institución. Monto a pagar hoy: *${montoTxt}*. Por favor comuníquese hoy para coordinar su pago — *${entidad}*.`;
+      if (tipo === 'cancelacion') return `${saludo}. Le saludamos de parte de *${entidad}* en relación con el pago en atraso de su cuenta. El monto indicado para cancelar hoy es *${montoTxt}*.\n\nAgradecemos confirmar su cancelación el día de hoy; quedamos atentos.`;
+      if (tipo === 'abono') return `${saludo}. Le saludamos de parte de *${entidad}* y agradecemos su abono por *${montoTxt}*.\n\nLe agradecemos enviar su comprobante legible por este chat para confirmar la aplicación en su cuenta.`;
+      if (tipo === 'recordatorio') return `${saludo}. Le saludamos de parte de *${entidad}* con un recordatorio cordial sobre su cuota pendiente de *${montoTxt}*.\n\nSi ya realizó el pago, agradecemos compartir el comprobante por este medio.`;
+      if (tipo === 'vencimiento') return `${saludo}. Le saludamos de parte de *${entidad}* para recordarle que hoy vence el monto requerido de *${montoTxt}* en su cuenta.\n\nAgradecemos confirmar su pago el día de hoy.`;
+      if (tipo === 'preaviso') return `${saludo}. Le contactamos de parte de *${entidad}* por un *preaviso de cobro* referente a su saldo pendiente de *${montoTxt}*.\n\nLe agradecemos comunicarse hoy para coordinar su pago.`;
+      if (tipo === 'convenio') return `${saludo}. Le saludamos de parte de *${entidad}* para confirmar los detalles de su *convenio de pago* por *${montoTxt}*.\n\nAgradecemos enviar su comprobante por este chat al completar el pago.`;
+      return `${saludo}. Le saludamos de parte de *${entidad}* con referencia a un pago en atraso, confirmando su cancelación el día de hoy por un monto de *${montoTxt}*. Le agradecemos mucho su atención.`;
     }
 
     function estilosBotonesSinRegistrar(tipo) {
@@ -635,13 +644,18 @@
     }
 
     function validarYRegistrarSinRegistrar(e) {
+      const nombre = document.getElementById('sinRegNombre').value.trim();
+      if (!nombre) {
+        e.preventDefault();
+        alert('Ingresa el nombre del cliente antes de enviar.');
+        return false;
+      }
       const telClean = normalizarTelefonoHN(document.getElementById('sinRegTelefono').value);
       if (telClean.length < 8) {
         e.preventDefault();
         alert('Ingresa un número de teléfono válido de al menos 8 dígitos.');
         return false;
       }
-      const nombre = document.getElementById('sinRegNombre').value.trim() || 'Sin nombre';
       const monto = parseNumero(document.getElementById('sinRegMonto').value);
       const hora = new Date().toLocaleTimeString('es-HN', { hour: '2-digit', minute: '2-digit' });
       const hist = obtenerHistorialSinRegistrar().filter(x => x.telefono !== telClean);
@@ -952,7 +966,6 @@
         return;
       }
 
-      // Render Tabla Escritorio
       tbody.innerHTML = filtrados.map(c => {
         const esPago = c.estatus === 'pago';
         const badge = esPago
@@ -995,7 +1008,6 @@
         `;
       }).join('');
 
-      // Render Tarjetas Móvil
       cardsCont.innerHTML = filtrados.map(c => {
         const esPago = c.estatus === 'pago';
         const telClean = normalizarTelefonoHN(c.telefono);
@@ -1201,7 +1213,6 @@
       abrirModalTel(c.id);
     }
 
-    // Importación Excel flexible con fusión de teléfonos y notas existentes
     function normalizarClave(k) {
       return String(k || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
     }
@@ -1234,7 +1245,6 @@
             return;
           }
 
-          // Índice previo para no perder teléfonos extra ni notas
           const prevPorNombre = {};
           clientesDia.forEach(c => {
             if (c.nombre) prevPorNombre[normalizarClave(c.nombre)] = c;
@@ -1304,7 +1314,6 @@
       XLSX.writeFile(wb, `cobranza_${fecha}.xlsx`);
     }
 
-    // Respaldo y restauración personal JSON
     function respaldarJSON() {
       const respaldo = {
         app: 'cobranza_azteca_david_monje',
@@ -1377,24 +1386,26 @@
     }
 
     function construirPlantilla(c, tipo) {
-      const nombre = c.nombre || 'cliente';
+      const nombre = String(c.nombre || '').trim();
+      const saludo = `${obtenerSaludo()}, *${nombre}*`;
       const reqHoy = formatoLempiras(c.monto);
       const saldoFin = formatoLempiras(c.saldo_financiado);
       const entidad = 'Banco Azteca de Honduras';
       const fechaDia = document.getElementById('fechaDia')?.value || '';
       const refInterna = generarReferenciaInterna(c, fechaDia);
 
-      if (tipo === 'promesa') return `🏦 *${entidad}*\nHola *${nombre}*, confirmemos hoy el acuerdo para mantener su cuenta al día.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante legible por este chat para registrar su pago — *${entidad}*.`;
-      if (tipo === 'seguimiento') return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento a su crédito pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nConfirme hoy su abono o fecha exacta de pago — *${entidad}*.`;
-      if (tipo === 'cubeta_5_6_fuerte') return `🏦 *${entidad}*\n*PREAVISO FORMAL DE REMISIÓN — ${nombre}*\n\nSu cuenta se encuentra en el intervalo previo a *remisión formal de expediente* para evaluación de acciones de recuperación previstas en su contrato (incluyendo coordinación de ruta o revisión de cobro).\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nRealice su abono hoy mismo antes del cierre de jornada y envíe el comprobante para detener la remisión.`;
-      if (tipo === 'cubeta_7_8_fuerte') return `🏦 *${entidad}*\n*NOTIFICACIÓN URGENTE DE CIERRE DE EXPEDIENTE — ${nombre}*\n\nSu crédito ha sido escalado para *revisión de acciones de recuperación* previstas en su contrato.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nSi no se registra un abono o acuerdo formal hoy mismo, el caso avanzará según el procedimiento interno asignado. Envíe su comprobante legible por este chat para documentar su pago.`;
+      if (tipo === 'promesa') return `${saludo}. Le saludamos de parte de *${entidad}* con referencia a un pago en atraso, confirmando su cancelación el día de hoy por un monto de *${reqHoy}*.\n\n• *Saldo total/financiado:* ${saldoFin}\n\nLe agradecemos mucho su atención y enviar su comprobante legible por este chat.`;
+      if (tipo === 'seguimiento') return `${saludo}. Le contactamos de parte de *${entidad}* para dar seguimiento a su crédito pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nAgradecemos confirmar hoy su abono o fecha exacta de pago.`;
+      if (tipo === 'cubeta_5_6_fuerte') return `${saludo}. Le saludamos de parte de *${entidad}* por un *preaviso formal de remisión*.\n\nSu cuenta se encuentra en el intervalo previo a remisión formal de expediente para evaluación de acciones de recuperación previstas en su contrato.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nAgradecemos realizar su abono hoy mismo antes del cierre de jornada y enviar el comprobante.`;
+      if (tipo === 'cubeta_7_8_fuerte') return `${saludo}. Le contactamos de parte de *${entidad}* con una *notificación urgente de cierre de expediente*.\n\nSu crédito ha sido escalado para revisión de acciones de recuperación previstas en su contrato.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nDe no registrarse un abono o acuerdo formal hoy mismo, el caso avanzará según el procedimiento interno asignado.`;
+      // Plantilla de 6–7 semanas / embargo domiciliario: INTACTA sin modificar
       if (tipo === 'embargo_domiciliario_7sem') return `🏦 *${entidad}*\n*AVISO CRÍTICO DE EMBARGO DOMICILIARIO — ${nombre}*\n\nPor incumplimiento prolongado en su cuenta, se notifica diligencia de *embargo domiciliario* sobre artículos y bienes muebles ubicados en su domicilio (refrigeradora, estufa, lavadora, televisor, salas, camas, equipos electrónicos y demás artículos de valor susceptibles de traba).\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEvite la programación de visita y levantamiento de artículos realizando su pago hoy mismo y enviando su comprobante — *${entidad}*.`;
-      if (tipo === 'abono_realizado') return `🏦 *${entidad}*\nHola *${nombre}*, gracias por su abono recibido.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nPor favor comparta su comprobante legible por este chat para confirmar la aplicación de su pago — *${entidad}*.`;
-      if (tipo === 'cubeta_1_2') return `🏦 *${entidad}*\nHola *${nombre}*, su cuenta inicia con atraso leve. Le invitamos a regularizarla hoy para evitar cargos adicionales o escalamiento.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEnvíe su comprobante por este medio al realizar su pago — *${entidad}*.`;
-      if (tipo === 'cubeta_3_4') return `🏦 *${entidad}*\nHola *${nombre}*, damos seguimiento preventivo a su cuenta pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEs importante coordinar su abono hoy para evitar que el expediente pase a una etapa de remisión — *${entidad}*.`;
-      if (tipo === 'cobro_atrasado') return `🏦 *${entidad}*\n*AVISO DE COBRO ATRASADO — ${nombre}*\n\nSu cuenta mantiene saldo pendiente de regularización.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nComuníquese hoy mismo o envíe su comprobante de pago para actualizar su estatus — *${entidad}*.`;
-      if (tipo === 'promesa_pago') return `🏦 *${entidad}*\nHola *${nombre}*, queda pendiente la confirmación de su *promesa de pago* para el día de hoy.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nIndíquenos la hora aproximada de pago y envíe el comprobante legible por este chat — *${entidad}*.`;
-      return `🏦 *${entidad}*\nHola *${nombre}*, le compartimos el resumen de su cuenta: pago requerido hoy *${reqHoy}* · saldo total/financiado *${saldoFin}* — *${entidad}*.`;
+      if (tipo === 'abono_realizado') return `${saludo}. Le saludamos de parte de *${entidad}* y agradecemos su abono recibido.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nLe agradecemos compartir su comprobante legible por este chat para confirmar la aplicación de su pago.`;
+      if (tipo === 'cubeta_1_2') return `${saludo}. Le saludamos de parte de *${entidad}* para informarle que su cuenta inicia con atraso leve.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nAgradecemos regularizarla hoy y enviar su comprobante por este medio.`;
+      if (tipo === 'cubeta_3_4') return `${saludo}. Le contactamos de parte de *${entidad}* para dar seguimiento preventivo a su cuenta pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nAgradecemos coordinar su abono hoy para evitar que el expediente pase a remisión.`;
+      if (tipo === 'cobro_atrasado') return `${saludo}. Le saludamos de parte de *${entidad}* con referencia a un aviso de cobro atrasado.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nLe agradecemos comunicarse hoy mismo o enviar su comprobante de pago.`;
+      if (tipo === 'promesa_pago') return `${saludo}. Le saludamos de parte de *${entidad}* para confirmar su *promesa de pago* para el día de hoy.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nAgradecemos indicarnos la hora aproximada de pago y enviar el comprobante legible por este chat.`;
+      return `${saludo}. Le saludamos de parte de *${entidad}* con el resumen de su cuenta: pago requerido hoy *${reqHoy}* · saldo total/financiado *${saldoFin}*.`;
     }
 
     function abrirModalWA(id) {
