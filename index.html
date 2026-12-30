@@ -39,6 +39,12 @@
           Cargar Excel
         </button>
 
+        <button type="button" onclick="reiniciarCargaExcel()"
+          class="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-200 text-xs font-medium px-3 py-2 rounded-lg transition"
+          title="Limpiar selección de archivo Excel">
+          Reset Excel
+        </button>
+
         <button type="button" onclick="traerPendientesDiaAnterior()"
           class="bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-700/70 text-indigo-200 text-xs font-medium px-3 py-2 rounded-lg transition"
           title="Traer clientes pendientes del último día guardado">
@@ -565,7 +571,6 @@
 
       if (tipo === 'compromiso') return `${saludo}. Le saludamos de parte de *${entidad}* para registrar hoy su *compromiso de pago* por *${montoTxt}* y mantener su cuenta al día.\n\nAgradecemos enviar su comprobante legible por este medio al realizar el abono. Muchas gracias.`;
       if (tipo === 'seguimiento') return `${saludo}. Le contactamos de parte de *${entidad}* para dar seguimiento a su *promesa de cancelación* acordada por *${montoTxt}*.\n\nLe agradecemos confirmar hoy su comprobante o hora exacta de pago.`;
-      // Plantilla de embargo sin registrar: INTACTA sin modificar
       if (tipo === 'embargo') return `🏦 *${entidad}*\n*AVISO DE ESCALAMIENTO / EMBARGO DOMICILIARIO — ${nombre || 'CLIENTE'}*\n\nSu cuenta registra atraso con la institución y monto requerido hoy de *${montoTxt}*. De no regularizarse, el caso pasará a diligencia de recuperación y embargo domiciliario sobre artículos y bienes muebles del domicilio (electrodomésticos, mobiliario, equipos u otros bienes susceptibles de traba conforme al contrato).\n\nComuníquese hoy mismo — *${entidad}*.`;
       if (tipo === 'cancelacion') return `${saludo}. Le saludamos de parte de *${entidad}* en relación con el pago en atraso de su cuenta. El monto indicado para cancelar hoy es *${montoTxt}*.\n\nAgradecemos confirmar su cancelación el día de hoy; quedamos atentos.`;
       if (tipo === 'abono') return `${saludo}. Le saludamos de parte de *${entidad}* y agradecemos su abono por *${montoTxt}*.\n\nLe agradecemos enviar su comprobante legible por este chat para confirmar la aplicación en su cuenta.`;
@@ -1227,21 +1232,35 @@
       return '';
     }
 
+    function reiniciarCargaExcel() {
+      const input = document.getElementById('excelInput');
+      if (input) input.value = '';
+      document.getElementById('estadoGuardado').textContent = 'Listo para cargar Excel';
+    }
+
     function importarExcel(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+
+      if (typeof XLSX === 'undefined') {
+        alert('No se cargó la librería XLSX (revisa conexión o bloqueador).');
+        e.target.value = '';
+        return;
+      }
 
       const reader = new FileReader();
       reader.onload = function (evt) {
         try {
           const data = new Uint8Array(evt.target.result);
-          const wb = XLSX.read(data, { type: 'array' });
-          const ws = wb.Sheets[wb.SheetNames[0]];
+          const wb = XLSX.read(data, { type: 'array', cellDates: true });
+          const nombreHoja = wb.SheetNames && wb.SheetNames[0];
+          if (!nombreHoja) throw new Error('El libro no tiene hojas.');
+
+          const ws = wb.Sheets[nombreHoja];
           const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
 
           if (!rows.length) {
             alert('El archivo Excel no contiene filas para importar.');
-            e.target.value = '';
             return;
           }
 
@@ -1275,7 +1294,6 @@
 
           if (!mapeados.length) {
             alert('No se encontraron clientes válidos. Verifica que existan columnas como Nombre / Telefono.');
-            e.target.value = '';
             return;
           }
 
@@ -1286,11 +1304,17 @@
           document.getElementById('estadoGuardado').textContent = `Importados ${clientesDia.length} clientes desde ${file.name}`;
         } catch (err) {
           console.error(err);
-          alert('No se pudo leer el archivo Excel.');
+          alert('No se pudo leer el archivo Excel: ' + (err && err.message ? err.message : 'formato no compatible o protegido'));
         } finally {
           e.target.value = '';
         }
       };
+
+      reader.onerror = function () {
+        alert('Error al leer el archivo desde el dispositivo. Descárgalo a Descargas e inténtalo de nuevo.');
+        e.target.value = '';
+      };
+
       reader.readAsArrayBuffer(file);
     }
 
@@ -1398,7 +1422,6 @@
       if (tipo === 'seguimiento') return `${saludo}. Le contactamos de parte de *${entidad}* para dar seguimiento a su crédito pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nAgradecemos confirmar hoy su abono o fecha exacta de pago.`;
       if (tipo === 'cubeta_5_6_fuerte') return `${saludo}. Le saludamos de parte de *${entidad}* por un *preaviso formal de remisión*.\n\nSu cuenta se encuentra en el intervalo previo a remisión formal de expediente para evaluación de acciones de recuperación previstas en su contrato.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nAgradecemos realizar su abono hoy mismo antes del cierre de jornada y enviar el comprobante.`;
       if (tipo === 'cubeta_7_8_fuerte') return `${saludo}. Le contactamos de parte de *${entidad}* con una *notificación urgente de cierre de expediente*.\n\nSu crédito ha sido escalado para revisión de acciones de recuperación previstas en su contrato.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nDe no registrarse un abono o acuerdo formal hoy mismo, el caso avanzará según el procedimiento interno asignado.`;
-      // Plantilla de 6–7 semanas / embargo domiciliario: INTACTA sin modificar
       if (tipo === 'embargo_domiciliario_7sem') return `🏦 *${entidad}*\n*AVISO CRÍTICO DE EMBARGO DOMICILIARIO — ${nombre}*\n\nPor incumplimiento prolongado en su cuenta, se notifica diligencia de *embargo domiciliario* sobre artículos y bienes muebles ubicados en su domicilio (refrigeradora, estufa, lavadora, televisor, salas, camas, equipos electrónicos y demás artículos de valor susceptibles de traba).\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nEvite la programación de visita y levantamiento de artículos realizando su pago hoy mismo y enviando su comprobante — *${entidad}*.`;
       if (tipo === 'abono_realizado') return `${saludo}. Le saludamos de parte de *${entidad}* y agradecemos su abono recibido.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nLe agradecemos compartir su comprobante legible por este chat para confirmar la aplicación de su pago.`;
       if (tipo === 'cubeta_1_2') return `${saludo}. Le saludamos de parte de *${entidad}* para informarle que su cuenta inicia con atraso leve.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nAgradecemos regularizarla hoy y enviar su comprobante por este medio.`;
