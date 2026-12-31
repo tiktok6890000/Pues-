@@ -256,6 +256,8 @@
             <button type="button" id="btnSinReg_vencimiento" onclick="seleccionarPlantillaSinRegistrar('vencimiento')" class="text-xs px-3 py-1.5 rounded-lg border bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900">Vencimiento hoy</button>
             <button type="button" id="btnSinReg_preaviso" onclick="seleccionarPlantillaSinRegistrar('preaviso')" class="text-xs px-3 py-1.5 rounded-lg border bg-orange-950/70 text-orange-200 border-orange-800 hover:bg-orange-900">Preaviso de cobro</button>
             <button type="button" id="btnSinReg_convenio" onclick="seleccionarPlantillaSinRegistrar('convenio')" class="text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900">Cierre de convenio</button>
+            <button type="button" id="btnSinReg_legal_base" onclick="seleccionarPlantillaSinRegistrar('legal_base')" class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-amber-200 border-amber-700/70 hover:bg-slate-700">Aviso legal (base)</button>
+            <button type="button" id="btnSinReg_legal_fuerte" onclick="seleccionarPlantillaSinRegistrar('legal_fuerte')" class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900">Aviso legal (fuerte)</button>
           </div>
         </div>
 
@@ -415,6 +417,8 @@
         <button type="button" onclick="seleccionarPlantilla('embargo_domiciliario_7sem')" id="btnTplEmbargo7Sem" class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900">Embargo domiciliario (7+ sem)</button>
         <button type="button" onclick="seleccionarPlantilla('cobro_atrasado')" id="btnTplCobroAtrasado" class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/80 text-red-200 border-red-800 hover:bg-red-900">Cobro atrasado</button>
         <button type="button" onclick="seleccionarPlantilla('promesa_pago')" id="btnTplPromesaPago" class="text-xs px-3 py-1.5 rounded-lg border bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900">Promesa de pago</button>
+        <button type="button" onclick="seleccionarPlantilla('legal_base')" id="btnTplLegalBase" class="text-xs px-3 py-1.5 rounded-lg border bg-slate-800 text-amber-200 border-amber-700/70 hover:bg-slate-700">Aviso legal (base)</button>
+        <button type="button" onclick="seleccionarPlantilla('legal_fuerte')" id="btnTplLegalFuerte" class="text-xs px-3 py-1.5 rounded-lg border bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900">Aviso legal (fuerte)</button>
       </div>
 
       <!-- Monto manual antes de enviar -->
@@ -578,6 +582,8 @@
       if (tipo === 'vencimiento') return `${saludo}. Le saludamos de parte de *${entidad}* para recordarle que hoy vence el monto requerido de *${montoTxt}* en su cuenta.\n\nAgradecemos confirmar su pago el día de hoy.`;
       if (tipo === 'preaviso') return `${saludo}. Le contactamos de parte de *${entidad}* por un *preaviso de cobro* referente a su saldo pendiente de *${montoTxt}*.\n\nLe agradecemos comunicarse hoy para coordinar su pago.`;
       if (tipo === 'convenio') return `${saludo}. Le saludamos de parte de *${entidad}* para confirmar los detalles de su *convenio de pago* por *${montoTxt}*.\n\nAgradecemos enviar su comprobante por este chat al completar el pago.`;
+      if (tipo === 'legal_base') return `Hola ${nombreLimpio || 'cliente'}, le saluda el área de cobranza de *${entidad}*. Le contactamos por el atraso registrado en su crédito personal (saldo pendiente: *${montoTxt}*). Le recordamos que el incumplimiento de obligaciones dinerarias puede derivar en acciones de cobro y ejecución forzosa conforme al marco legal aplicable en Honduras, sujeto siempre a resolución y orden judicial (no a ejecución unilateral del acreedor), entre cuyas referencias normativas suelen citarse: Código Procesal Civil (Decreto 211-2006: arts. 351 y 355; referencias forenses en arts. 489, 491, 496–503 y 809–815), Código Civil (arts. 1535 y ss.; art. 2182 solo si hay hipoteca) y Ley de Embargos, Sueldos y Salarios (Decreto Ley No. 14-1973: arts. 1–4). Para evitar escalar el expediente a instancia judicial, confírmenos hoy su abono o convenio de pago en nuestros canales oficiales.`;
+      if (tipo === 'legal_fuerte') return `Hola ${nombreLimpio || 'cliente'}, le saluda el área de cobranza de *${entidad}*. Su crédito personal (saldo pendiente: *${montoTxt}*) ya supera el margen de tolerancia y está en ruta de escalamiento formal. De persistir el incumplimiento, el expediente se trasladará para valoración de demanda y solicitud de medidas ante el juzgado competente —siempre bajo orden judicial y conforme al texto consolidado vigente—, donde suelen invocarse el Código Procesal Civil (Decreto 211-2006: arts. 351 y 355 para embargo preventivo, y referencias forenses de ejecución forzosa en arts. 489, 491, 496–503 y 809–815), el Código Civil (arts. 1535 y ss. para cumplimiento forzoso; art. 2182 solo si media hipoteca) y la Ley de Embargos, Sueldos y Salarios (Decreto Ley No. 14-1973, arts. 1–4 sobre límites y retenciones). Tenga presente que un proceso de este tipo acarrea costas, gestiones de localización de bienes o cuentas y afectación severa a su historial crediticio. Para frenar el pase a instancia legal, necesitamos su confirmación de pago o acuerdo formal hoy mismo por nuestros canales oficiales.`;
       return `${saludo}. Le saludamos de parte de *${entidad}* con referencia a un pago en atraso, confirmando su cancelación el día de hoy por un monto de *${montoTxt}*. Le agradecemos mucho su atención.`;
     }
 
@@ -592,7 +598,9 @@
         recordatorio: 'bg-teal-600 text-white border-teal-500 font-semibold',
         vencimiento: 'bg-yellow-500 text-slate-950 border-yellow-400 font-semibold',
         preaviso: 'bg-orange-600 text-white border-orange-500 font-semibold',
-        convenio: 'bg-purple-600 text-white border-purple-500 font-semibold'
+        convenio: 'bg-purple-600 text-white border-purple-500 font-semibold',
+        legal_base: 'bg-amber-500 text-slate-950 border-amber-400 font-semibold',
+        legal_fuerte: 'bg-red-600 text-white border-red-400 font-semibold'
       };
       const inactivos = {
         atraso: 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
@@ -604,7 +612,9 @@
         recordatorio: 'bg-teal-950/70 text-teal-200 border-teal-800 hover:bg-teal-900',
         vencimiento: 'bg-yellow-950/70 text-yellow-200 border-yellow-800 hover:bg-yellow-900',
         preaviso: 'bg-orange-950/70 text-orange-200 border-orange-800 hover:bg-orange-900',
-        convenio: 'bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900'
+        convenio: 'bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900',
+        legal_base: 'bg-slate-800 text-amber-200 border-amber-700/70 hover:bg-slate-700',
+        legal_fuerte: 'bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900'
       };
       Object.keys(activos).forEach(t => {
         const el = document.getElementById('btnSinReg_' + t);
@@ -1428,6 +1438,8 @@
       if (tipo === 'cubeta_3_4') return `${saludo}. Le contactamos de parte de *${entidad}* para dar seguimiento preventivo a su cuenta pendiente de regularización.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nAgradecemos coordinar su abono hoy para evitar que el expediente pase a remisión.`;
       if (tipo === 'cobro_atrasado') return `${saludo}. Le saludamos de parte de *${entidad}* con referencia a un aviso de cobro atrasado.\n\n• *Referencia interna (no legal):* ${refInterna}\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nLe agradecemos comunicarse hoy mismo o enviar su comprobante de pago.`;
       if (tipo === 'promesa_pago') return `${saludo}. Le saludamos de parte de *${entidad}* para confirmar su *promesa de pago* para el día de hoy.\n\n• *Pago requerido hasta hoy:* ${reqHoy}\n• *Saldo total/financiado:* ${saldoFin}\n\nAgradecemos indicarnos la hora aproximada de pago y enviar el comprobante legible por este chat.`;
+      if (tipo === 'legal_base') return `Hola ${nombre || 'cliente'}, le saluda el área de cobranza de *${entidad}*. Le contactamos por el atraso registrado en su crédito personal (saldo pendiente: *${saldoFin}*). Le recordamos que el incumplimiento de obligaciones dinerarias puede derivar en acciones de cobro y ejecución forzosa conforme al marco legal aplicable en Honduras, sujeto siempre a resolución y orden judicial (no a ejecución unilateral del acreedor), entre cuyas referencias normativas suelen citarse: Código Procesal Civil (Decreto 211-2006: arts. 351 y 355; referencias forenses en arts. 489, 491, 496–503 y 809–815), Código Civil (arts. 1535 y ss.; art. 2182 solo si hay hipoteca) y Ley de Embargos, Sueldos y Salarios (Decreto Ley No. 14-1973: arts. 1–4). Para evitar escalar el expediente a instancia judicial, confírmenos hoy su abono o convenio de pago en nuestros canales oficiales.`;
+      if (tipo === 'legal_fuerte') return `Hola ${nombre || 'cliente'}, le saluda el área de cobranza de *${entidad}*. Su crédito personal (saldo pendiente: *${saldoFin}*) ya supera el margen de tolerancia y está en ruta de escalamiento formal. De persistir el incumplimiento, el expediente se trasladará para valoración de demanda y solicitud de medidas ante el juzgado competente —siempre bajo orden judicial y conforme al texto consolidado vigente—, donde suelen invocarse el Código Procesal Civil (Decreto 211-2006: arts. 351 y 355 para embargo preventivo, y referencias forenses de ejecución forzosa en arts. 489, 491, 496–503 y 809–815), el Código Civil (arts. 1535 y ss. para cumplimiento forzoso; art. 2182 solo si media hipoteca) y la Ley de Embargos, Sueldos y Salarios (Decreto Ley No. 14-1973, arts. 1–4 sobre límites y retenciones). Tenga presente que un proceso de este tipo acarrea costas, gestiones de localización de bienes o cuentas y afectación severa a su historial crediticio. Para frenar el pase a instancia legal, necesitamos su confirmación de pago o acuerdo formal hoy mismo por nuestros canales oficiales.`;
       return `${saludo}. Le saludamos de parte de *${entidad}* con el resumen de su cuenta: pago requerido hoy *${reqHoy}* · saldo total/financiado *${saldoFin}*.`;
     }
 
@@ -1489,7 +1501,8 @@
         promesa: 'btnTplPromesa', seguimiento: 'btnTplSeguimiento', abono_realizado: 'btnTplAbonoRealizado',
         cubeta_1_2: 'btnTplCubeta12', cubeta_3_4: 'btnTplCubeta34', cubeta_5_6_fuerte: 'btnTplCubeta56',
         cubeta_7_8_fuerte: 'btnTplCubeta78', embargo_domiciliario_7sem: 'btnTplEmbargo7Sem',
-        cobro_atrasado: 'btnTplCobroAtrasado', promesa_pago: 'btnTplPromesaPago'
+        cobro_atrasado: 'btnTplCobroAtrasado', promesa_pago: 'btnTplPromesaPago',
+        legal_base: 'btnTplLegalBase', legal_fuerte: 'btnTplLegalFuerte'
       };
       const estilosActivo = {
         promesa: 'bg-emerald-600 text-white border-emerald-500 font-semibold',
@@ -1501,7 +1514,9 @@
         cubeta_7_8_fuerte: 'bg-rose-600 text-white border-rose-500 font-semibold',
         embargo_domiciliario_7sem: 'bg-red-600 text-white border-red-400 font-semibold',
         cobro_atrasado: 'bg-red-600 text-white border-red-500 font-semibold',
-        promesa_pago: 'bg-purple-600 text-white border-purple-500 font-semibold'
+        promesa_pago: 'bg-purple-600 text-white border-purple-500 font-semibold',
+        legal_base: 'bg-amber-500 text-slate-950 border-amber-400 font-semibold',
+        legal_fuerte: 'bg-red-600 text-white border-red-400 font-semibold'
       };
       const estilosInactivo = {
         promesa: 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700',
@@ -1513,7 +1528,9 @@
         cubeta_7_8_fuerte: 'bg-rose-950/80 text-rose-200 border-rose-800 hover:bg-rose-900',
         embargo_domiciliario_7sem: 'bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900',
         cobro_atrasado: 'bg-red-950/80 text-red-200 border-red-800 hover:bg-red-900',
-        promesa_pago: 'bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900'
+        promesa_pago: 'bg-purple-950/80 text-purple-200 border-purple-800 hover:bg-purple-900',
+        legal_base: 'bg-slate-800 text-amber-200 border-amber-700/70 hover:bg-slate-700',
+        legal_fuerte: 'bg-red-950/90 text-red-200 border-red-700 hover:bg-red-900'
       };
 
       Object.entries(mapBtns).forEach(([k, btnId]) => {
